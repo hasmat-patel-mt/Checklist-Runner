@@ -259,7 +259,9 @@ function writeReports(result) {
 	const warns = issues.filter((i) => i.severity === 'warn').length;
 	const SOURCE_ONLY = new Set(['CNT-09', 'CNT-10', 'CNT-11', 'CNT-12', 'CFG-11', 'CSS-01', 'CSS-02', 'CSS-03', 'CSS-04', 'CSS-05', 'CSS-07', 'CFG-01', 'CFG-02', 'CFG-03', 'CFG-04', 'CFG-05', 'CFG-06', 'CFG-07', 'FNT-02', 'HTML-04', 'HTML-09', 'SEO-05', 'SEO-07', 'PERF-02']);
 	const noProject = result.hasProject === false;
-	const notRun = (r) => (/redesign/i.test(r.check) && !o.redesign) || (r.id === 'HTML-11' && !o.w3c) || ((r.id === 'CFG-07' || r.id === 'CFG-11') && !o.prodBuild) || (noProject && SOURCE_ONLY.has(r.id));
+	// Phone/email/address against the COB: run whenever a COB was given (redesign or not).
+	const COB_RULES = new Set(['CNT-08', 'CON-04']);
+	const notRun = (r) => (COB_RULES.has(r.id) ? !o.cobChecked : /redesign/i.test(r.check) && !o.redesign) || (r.id === 'HTML-11' && !o.w3c) || ((r.id === 'CFG-07' || r.id === 'CFG-11') && !o.prodBuild) || (noProject && SOURCE_ONLY.has(r.id));
 	const autoIds = Object.values(rules).filter((r) => r.auto && !notRun(r)).map((r) => r.id);
 	const liveNotRun = (result.redesign && result.redesign.notRun) || {};
 	const passed = autoIds.filter((id) => !grouped.has(id) && !liveNotRun[id]);
@@ -290,7 +292,8 @@ function writeReports(result) {
 	fs.writeFileSync(path.join(dir, 'report.md'), buildMarkdown({ result, o, scope, when, cob, verdict, top, problems, passed, manual, rules }));
 	// Per-rule outcome, used by the checklist status table (lib/checklist-status.js).
 	const notRunReason = (r) =>
-		/redesign/i.test(r.check) && !o.redesign ? 'Redesign mode was off' : r.id === 'HTML-11' && !o.w3c ? 'W3C validation option was off' : (r.id === 'CFG-07' || r.id === 'CFG-11') && !o.prodBuild ? 'Production build option was off' : noProject && SOURCE_ONLY.has(r.id) ? 'No local project matched the link, so code checks did not run' : 'Did not run';
+		COB_RULES.has(r.id) && !o.cobChecked ? 'No COB was given, so phone, email and address were not checked against it'
+		: /redesign/i.test(r.check) && !o.redesign ? 'Redesign mode was off' : r.id === 'HTML-11' && !o.w3c ? 'W3C validation option was off' : (r.id === 'CFG-07' || r.id === 'CFG-11') && !o.prodBuild ? 'Production build option was off' : noProject && SOURCE_ONLY.has(r.id) ? 'No local project matched the link, so code checks did not run' : 'Did not run';
 	const ruleStatus = {};
 	for (const r of Object.values(rules)) {
 		const found = grouped.get(r.id);

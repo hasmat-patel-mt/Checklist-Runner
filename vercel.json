@@ -6,7 +6,7 @@
       "maxDuration": 300,
       "memory": 2048,
       "includeFiles": "{PROJECT-STANDARDS.md,ai-workflow/checklist.md,checklist-runner/lib/**,checklist-runner/checklist.config.json}",
-      "excludeFiles": "{node_modules/lighthouse/**,node_modules/chrome-launcher/**,node_modules/pdfjs-dist/**,checklist-runner/node_modules/**,checklist-runner/reports/**}"
+      "excludeFiles": "{node_modules/lighthouse/**,node_modules/chrome-launcher/**,checklist-runner/node_modules/**,checklist-runner/reports/**}"
     }
   }
 }

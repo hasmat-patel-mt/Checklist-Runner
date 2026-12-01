@@ -75,7 +75,7 @@ const P = {
 	'CFG-06': ['cleanup', 'Unused "components" collection is still set up', 'Leftover template setting.', 'Remove the components collection from _config.yml.'],
 	'CNT-02': ['visitor', 'Testimonials repeated or without a name', 'The same quote shown several times looks unprofessional.', 'Use unique testimonials with a name or initials (ask the client if more are needed).'],
 	'CNT-07': ['redesign', 'Old site pages missing on the new site', 'Anyone with a bookmark or a Google link to these pages will get "page not found", and Google rankings can drop.', 'Build each page on the new site, or add a 301 redirect in vercel.json.'],
-	'CNT-08': ['visitor', 'Contact details not checked against the COB', 'Phone, email and address must match what the client gave us.', 'Put the COB file in checklist/COB/ and run again.'],
+	'CNT-08': ['visitor', 'Contact details do not match the COB', 'The COB has the client’s latest phone, email and address; the site must show the same.', 'Update the site to match the COB. If you are not sure which is right, ask the client.'],
 };
 
 const CLIENT_INPUT = new Set(['HTML-05', 'CNT-02', 'CNT-08', 'CON-04']);

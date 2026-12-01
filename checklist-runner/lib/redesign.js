@@ -167,7 +167,7 @@ async function liveSitemapUrls(liveUrl, log) {
 	return [...found].map(([url, source]) => ({ url, source }));
 }
 
-async function runRedesign({ root, cobFolder, liveUrl, devOrigin, phone, pages, context, add, log }) {
+async function runRedesign({ cobOnly, root, cobFolder, liveUrl, devOrigin, phone, pages, context, add, log }) {
 	const summary = { cobFiles: [], live: liveUrl || '', contacts: null };
 	const allDevText = pages.map((p) => p.mainText + ' ' + p.footerText).join(' ');
 
@@ -179,7 +179,7 @@ async function runRedesign({ root, cobFolder, liveUrl, devOrigin, phone, pages, 
 	if (cob.files.length) {
 		const c = extractContacts(cob.text);
 		summary.contacts = c;
-		if (!liveUrl && c.website) {
+		if (!liveUrl && c.website && !cobOnly) {
 			liveUrl = c.website;
 			summary.live = liveUrl;
 			log('Live site link taken from the COB: ' + liveUrl);
@@ -204,7 +204,7 @@ async function runRedesign({ root, cobFolder, liveUrl, devOrigin, phone, pages, 
 		void siteDigits;
 	}
 
-	if (!liveUrl) return summary;
+	if (!liveUrl || cobOnly) return summary;
 	const liveOrigin = new URL(liveUrl).origin;
 	const redirects = readRedirects(root);
 	const devPaths = new Set(pages.map((p) => new URL(p.url).pathname.replace(/\/$/, '') || '/'));

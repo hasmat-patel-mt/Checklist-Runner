@@ -66,7 +66,17 @@ function projectInfo(project, url) {
 		legal: !!cfg.legal,
 		live: cfgLive,
 		cob: path.join(DEFAULTS.cob, key),
+		cobFiles: countCob(path.join(DEFAULTS.cob, key)),
 	};
+}
+
+// Readable COB files in a folder (the COB is required for every project).
+function countCob(dir) {
+	try {
+		return fs.readdirSync(dir).filter((n) => /\.(pdf|docx|txt|md|html?)$/i.test(n) && !n.startsWith('~$') && !/^readme/i.test(n)).length;
+	} catch (e) {
+		return 0;
+	}
 }
 
 function listProjects() {
@@ -188,6 +198,9 @@ async function run(input, log = console.log) {
 	const info = projectInfo(opts.project, opts.url);
 	const hasProject = info.exists;
 	if (!input.cob) opts.cob = info.cob;
+	// The COB is required: command-line runs check it whenever the project's COB folder has one.
+	if (opts.cobCheck === undefined) opts.cobCheck = countCob(opts.cob) > 0;
+	if (!opts.cobCheck) log('No COB found (' + opts.cob + '). Phone, email and address are NOT checked; add the COB, it is required.');
 	if (!input.live) opts.live = info.live;
 	const siteName = input.siteName || info.siteName;
 	opts.widths = opts.widths || DEFAULTS.widths;
@@ -308,12 +321,13 @@ async function run(input, log = console.log) {
 	}
 
 	let redesign = null;
-	if (opts.redesign) {
-		log('Redesign mode: comparing with the COB and the live site');
+	if (opts.redesign || opts.cobCheck) {
+		log(opts.redesign ? 'Redesign mode: comparing with the COB and the live site' : 'COB: checking phone, email and address against the client brief');
 		redesign = await runRedesign({
+			cobOnly: !opts.redesign,
 			root: opts.project,
 			cobFolder: opts.cob,
-			liveUrl: opts.live,
+			liveUrl: opts.redesign ? opts.live : '',
 			devOrigin: origin,
 			phone: cfg.phone,
 			pages,
@@ -332,7 +346,7 @@ async function run(input, log = console.log) {
 		hasProject,
 		started: started.toISOString(),
 		finished: new Date().toISOString(),
-		options: { url: opts.url, full: opts.full, project: opts.project, external: opts.external, w3c: opts.w3c, prodBuild: !!opts.prodBuild, redesign: opts.redesign, cob: opts.redesign ? opts.cob : null, live: opts.redesign ? opts.live : null },
+		options: { url: opts.url, full: opts.full, project: opts.project, external: opts.external, w3c: opts.w3c, prodBuild: !!opts.prodBuild, redesign: opts.redesign, cob: opts.redesign || opts.cobCheck ? opts.cob : null, live: opts.redesign ? opts.live : null, cobChecked: !!(redesign && redesign.cobFiles && redesign.cobFiles.length) },
 		pages: pages.map((p) => p.url),
 		issues,
 		standards,

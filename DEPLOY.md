@@ -9,7 +9,8 @@ This deploys **only the QA tool** in this folder as its own Vercel project. It i
 | Check a page or a few pages by **Vercel or Live link** | Local links (127.0.0.1) |
 | Live-site comparison, checklist status table, Site QA PDF | Project code checks (SCSS, front matter, config) |
 | PageSpeed via the Google API (needs a key) | Production build (Ruby / Jekyll) |
-| Team password | COB checks, Lighthouse on the PC, full-site crawls of many pages |
+| COB check (required; the uploaded COB is used for that run only, then deleted; up to 3 MB) | Lighthouse on the PC, full-site crawls of many pages |
+| Team password | |
 
 Online runs return the reports straight to the browser (open / download buttons); they are not stored on the server.
 

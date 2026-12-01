@@ -59,7 +59,7 @@ Every rule has an ID. The checklist runner (`checklist-runner/`) checks the ones
 | CON-01 | Phone number matches the COB and Google My Business, and is set in `_config.yml → phone`. Check nav, title tags, descriptions and content. | [AUTO] |
 | CON-02 | Every phone number written on a page is a clickable `tel:` link with the correct number. | [AUTO] |
 | CON-03 | Mobile nav has a phone icon linked to the phone number. | [AUTO] |
-| CON-04 | Address matches the COB and Google My Business. | [AUTO, redesign mode with COB] |
+| CON-04 | Address matches the COB and Google My Business. | [AUTO, needs COB] |
 | CON-05 | Video phone numbers match the COB. The runner lists every video (and checks caption files); watch each one to confirm. | [AUTO, review] |
 | CON-06 | Footer: privacy policy, accessibility statement, social links. Disclaimer link **only** for legal sites. Accessibility link is in the copyright section. | [AUTO] |
 | CON-07 | Copyright year is not hard-coded; the template script sets it. | [AUTO] |
@@ -144,7 +144,7 @@ Every rule has an ID. The checklist runner (`checklist-runner/`) checks the ones
 | CNT-11 | Legal content states the firm's own state law: no links to another state's statutes or agencies (state is read from `_ai-workflow/project-brief.md` → State(s) of practice). | [AUTO, legal sites only] |
 | CNT-12 | Issues the client already reported (`_ai-workflow/client-reported.json`) are fixed, or recorded as a client decision. | [AUTO] |
 | CNT-09 | The same fact is stated the same way on every page: years of experience, number of clients/cases, Martindale-Hubbell rating (AV vs BV). | [AUTO, review] |
-| CNT-08 | Redesign: phone, email and address on the site match the client's COB (put the COB, as PDF or Word, in `checklist/COB/<project folder name>/`). | [AUTO, redesign mode] |
+| CNT-08 | Phone, email and address on the site match the client's COB, which has the client's latest details. The COB is required for every run: add it in the runner's COB box (PDF, Word, text) or put it in `checklist/COB/<project folder name>/`. | [AUTO, needs COB] |
 
 ---
 

@@ -26,6 +26,7 @@ function page() {
 	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Checklist Runner</title>
 <meta name="description" content="Checklist Runner: run the pre-delivery QA checklist on a Jekyll site and get the Site QA report.">
 <meta name="robots" content="noindex, nofollow">
+<script>try{var t=localStorage.getItem('cr-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="preconnect" href="https://api.fontshare.com"><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700,800&display=swap">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
 <meta name="theme-color" content="#E70000">
@@ -33,7 +34,16 @@ function page() {
 /* The start page is the cover of the QA report it produces: label column, thick ink rules,
    a verdict slot that fills in after the run. Fuel palette: ink, paper, Fuel red for the verdict and failures only. */
 :root{--desk:#ECECEC;--paper:#FFFFFF;--ink:#0B0B0B;--graphite:#4A4A4A;--hair:#D6D6D6;--field:#F5F5F5;--red:#E70000;--green:#0A7A3D;--amber:#9A5B00;--display:Switzer,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--desk:#0C0C0C;--paper:#151515;--ink:#F2F2F2;--graphite:#B4B4B4;--hair:#2C2C2C;--field:#1D1D1D;--red:#FF5A5A;--green:#5FD39A;--amber:#F0B45A;color-scheme:dark}}
+:root[data-theme=dark]{--desk:#0C0C0C;--paper:#151515;--ink:#F2F2F2;--graphite:#B4B4B4;--hair:#2C2C2C;--field:#1D1D1D;--red:#FF5A5A;--green:#5FD39A;--amber:#F0B45A;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--desk:#0C0C0C;--paper:#151515;--ink:#F2F2F2;--graphite:#B4B4B4;--hair:#2C2C2C;--field:#1D1D1D;--red:#FF5A5A;--green:#5FD39A;--amber:#F0B45A;color-scheme:dark}}
+.tright{display:flex;align-items:center;gap:14px}
+.theme{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--hair);border-radius:4px;background:var(--paper);color:var(--ink);cursor:pointer}
+.theme:hover{border-color:var(--ink)}
+.theme:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.theme svg{width:16px;height:16px}
+.theme .sun{display:none}
+:root[data-theme=dark] .theme .sun{display:block}:root[data-theme=dark] .theme .moon{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .theme .sun{display:block}:root:not([data-theme=light]) .theme .moon{display:none}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.55 var(--display);padding:26px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
 a{color:inherit}
@@ -87,6 +97,8 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 .drop{display:block;border:1.5px dashed var(--graphite);border-radius:4px;padding:14px;text-align:center;cursor:pointer;color:var(--graphite);font-size:14px}
 .drop.over{border-color:var(--red);color:var(--ink)}
 .drop input{display:none}
+.drop:focus-within{outline:2px solid var(--red);outline-offset:2px}
+.req{font-style:normal;color:var(--red);margin-left:10px}
 .files{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
 .files li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--hair)}
 .files button{background:none;border:0;color:var(--red);cursor:pointer;font:inherit}
@@ -109,7 +121,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 .hosted .local-only{display:none!important}.hosted-only{display:none!important}.hosted .hosted-only{display:block!important}.hosted .f.hosted-only{display:grid!important}
 @media (max-width:640px){.sheet{padding:22px 18px 26px}.f,.target{grid-template-columns:minmax(0,1fr)}.f>.lab{padding-top:0}.hint{grid-column:1}.opts{grid-template-columns:minmax(0,1fr)}.counts b{font-size:22px}}
 </style></head><body class="${HOSTED ? 'hosted' : ''}">
-<div class="top"><span class="mark"><i aria-hidden="true"></i>Checklist Runner</span><span class="hosted-only">Online version</span><span class="local-only">On this PC</span></div>
+<div class="top"><span class="mark"><i aria-hidden="true"></i>Checklist Runner</span><span class="tright"><span class="hosted-only">Online version</span><span class="local-only">On this PC</span><button type="button" class="theme" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></span></div>
 <form class="sheet" id="f" novalidate>
 <p class="kicker">Site QA</p>
 <h1 class="title empty" id="sitename">No project selected</h1>
@@ -138,12 +150,18 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 </div>
 
 <div class="sec">
+<span class="lab">Client brief (COB) <em class="req">Required</em></span>
+<div class="f"><span class="lab">COB file</span><div><label class="drop" id="drop"><input type="file" id="cobfiles" multiple accept=".pdf,.docx,.txt,.md,.html,.htm"><span id="droptext">Drop the COB here or <u>choose files</u> (.pdf, .docx, .txt, .md)</span></label><ul class="files" id="filelist"></ul></div><span class="hint" id="cobhint">${HOSTED ? 'The site’s phone, email and address are checked against it. Used for this run only, then deleted; never stored.' : 'The site’s phone, email and address are checked against it. Saved into the project’s COB folder.'}</span></div>
+<div class="f local-only"><label class="lab" for="cob">COB folder</label><input type="text" id="cob" name="cob" value="" autocomplete="off"><span class="hint" id="cobfolderhint">A COB already in this folder counts; you don’t need to add it again.</span></div>
+</div>
+
+<div class="sec">
 <span class="lab">Also run</span>
 <div class="opts">
 <label class="opt"><input type="checkbox" name="liveCompare" id="liveCompare"><b>Compare with the live site</b><small>Text differences section by section, with questions for the client.</small></label>
 <label class="opt"><input type="checkbox" name="pagespeed" id="pagespeed"><b>PageSpeed</b><small>Mobile and desktop scores and what to fix. About 30 seconds per page.</small></label>
 <label class="opt local-only"><input type="checkbox" name="prodBuild" ${HOSTED ? '' : 'checked'}><b>Production build</b><small>Builds with JEKYLL_ENV=production and lists errors and published working files.</small></label>
-<label class="opt"><input type="checkbox" name="redesign" id="redesign"><b>Redesign checks</b><small>Live pages missing on the new site<span class="local-only">, and phone, email and address against the COB</span>.</small></label>
+<label class="opt"><input type="checkbox" name="redesign" id="redesign"><b>Redesign checks</b><small>Live pages missing on the new site.</small></label>
 <label class="opt"><input type="checkbox" name="external"><b>External links</b><small>Also tests links to other sites. Slower.</small></label>
 <label class="opt"><input type="checkbox" name="w3c"><b>W3C validation</b><small>Sends the page HTML to validator.w3.org (first 10 pages).</small></label>
 </div>
@@ -151,10 +169,6 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 <div class="f"><label class="lab" for="psPages">PageSpeed pages</label><select id="psPages" name="psPages"><option value="key">Home and one page per layout</option><option value="all">Every page (about a minute each)</option></select><span class="hint">Used when the scope is Full site.</span></div>
 <div class="f local-only"><label class="lab" for="psEngine">Engine</label><select id="psEngine" name="psEngine"><option value="auto">Google API if a key is set, otherwise Lighthouse on this PC</option><option value="local">Lighthouse on this PC (no key, works for local links)</option><option value="psi">Google PageSpeed API only (needs a key)</option></select></div>
 <div class="f local-only"><label class="lab" for="psKey">API key</label><input type="password" id="psKey" name="psKey" autocomplete="off" placeholder="Optional"><span class="hint">Only for the Google API engine. Stays in this browser; never written to reports.</span></div>
-</div>
-<div class="sub local-only" id="rd">
-<div class="f"><span class="lab">COB</span><div><label class="drop" id="drop"><input type="file" id="cobfiles" multiple accept=".pdf,.docx,.txt,.md,.html,.htm"><span id="droptext">Drop the COB here or <u>choose files</u> (.pdf, .docx, .txt, .md)</span></label><ul class="files" id="filelist"></ul></div><span class="hint">Saved into the project's COB folder.</span></div>
-<div class="f"><label class="lab" for="cob">COB folder</label><input type="text" id="cob" name="cob" value="" autocomplete="off"><span class="hint">Every COB file here is read; phone, email and address are checked against the site.</span></div>
 </div>
 </div>
 
@@ -172,10 +186,11 @@ function syncUrl(){var u=pageUrl();ul.value=u;$('urlhint').textContent=u?u:'Add 
 function linksKey(){return 'cr-links:'+(pj.value||$('local').value)}
 function saveLinks(){try{localStorage.setItem(linksKey(),JSON.stringify({local:$('local').value,vercel:$('vercel').value,live:$('live').value}))}catch(e){}}
 function restoreLinks(){try{var s=JSON.parse(localStorage.getItem(linksKey())||'null');if(s){if(s.local)$('local').value=s.local;if(s.vercel)$('vercel').value=s.vercel;if(s.live)$('live').value=s.live}}catch(e){}}
-function loadInfo(){syncUrl();document.getElementById('projhint').textContent='Looking for the project…';fetch('/project-info?path='+encodeURIComponent(pj.value)+'&url='+encodeURIComponent(ul.value||$('local').value)).then(function(r){return r.json()}).then(function(i){document.getElementById('sitename').textContent=i.exists?i.siteName:'No project selected';document.getElementById('sitename').classList.toggle('empty',!i.exists);var h;if(i.exists){h=(pj.value?'Project: ':'Detected project: ')+i.siteName+' ('+i.project+')'+(i.phone?' · phone '+i.phone:'')+(i.legal?' · legal site':'')}else if(pj.value){h='No _config.yml in this folder. Check the path, or leave it empty to auto-detect.'}else{h='No local project matches this link. Page checks will run; the code checks (SCSS, front matter, config) are skipped.'}document.getElementById('projhint').textContent=h;if(i.project&&!pj.value)pj.value=i.project;restoreLinks();if(!$('live').value&&i.live)$('live').value=i.live;document.getElementById('cob').value=i.cob;syncUrl()})}
+function loadInfo(){syncUrl();document.getElementById('projhint').textContent='Looking for the project…';fetch('/project-info?path='+encodeURIComponent(pj.value)+'&url='+encodeURIComponent(ul.value||$('local').value)).then(function(r){return r.json()}).then(function(i){document.getElementById('sitename').textContent=i.exists?i.siteName:'No project selected';document.getElementById('sitename').classList.toggle('empty',!i.exists);var h;if(i.exists){h=(pj.value?'Project: ':'Detected project: ')+i.siteName+' ('+i.project+')'+(i.phone?' · phone '+i.phone:'')+(i.legal?' · legal site':'')}else if(pj.value){h='No _config.yml in this folder. Check the path, or leave it empty to auto-detect.'}else{h='No local project matches this link. Page checks will run; the code checks (SCSS, front matter, config) are skipped.'}document.getElementById('projhint').textContent=h;if(i.project&&!pj.value)pj.value=i.project;restoreLinks();if(!$('live').value&&i.live)$('live').value=i.live;document.getElementById('cob').value=i.cob;cobInFolder=i.cobFiles||0;$('cobfolderhint').textContent=cobInFolder?cobInFolder+' COB file(s) already in this folder. That counts; you don’t need to add it again.':'No COB in this folder yet. Add the file above.';syncUrl()})}
 pj.addEventListener('change',loadInfo);$('local').addEventListener('change',function(){saveLinks();loadInfo()});['vercel','live'].forEach(function(id){$(id).addEventListener('input',function(){saveLinks();syncUrl()})});$('path').addEventListener('input',syncUrl);[].forEach.call(document.querySelectorAll('input[name=target]'),function(r){r.addEventListener('change',syncUrl)});syncUrl();
 var psb=document.getElementById('pagespeed');psb.addEventListener('change',function(){document.getElementById('psopts').classList.toggle('on',psb.checked)});try{document.getElementById('psKey').value=localStorage.getItem('cr-pskey')||''}catch(e){}
-var rd=document.getElementById('redesign');rd.addEventListener('change',function(){document.getElementById('rd').classList.toggle('on',rd.checked)});
+var cobInFolder=0;
+(function(){var b=$('theme'),root=document.documentElement,mq=window.matchMedia('(prefers-color-scheme: dark)');function isDark(){var t=root.getAttribute('data-theme');return t?t==='dark':mq.matches}function label(){var l=isDark()?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l}label();mq.addEventListener('change',label);b.addEventListener('click',function(){var n=isDark()?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('cr-theme',n)}catch(e){}label()})})();
 var picked=[];var drop=document.getElementById('drop'),fin=document.getElementById('cobfiles'),flist=document.getElementById('filelist');
 function addFiles(list){[].forEach.call(list,function(f){if(!/\\.(pdf|docx|txt|md|html?)$/i.test(f.name)){alert(f.name+': use .pdf, .docx, .txt or .md.');return}picked=picked.filter(function(p){return p.name!==f.name});picked.push(f)});renderFiles()}
 function renderFiles(){flist.innerHTML='';picked.forEach(function(f,i){var li=document.createElement('li');li.innerHTML='<span>'+f.name.replace(/</g,'&lt;')+' · '+Math.ceil(f.size/1024)+' KB</span>';var b=document.createElement('button');b.type='button';b.textContent='Remove';b.onclick=function(){picked.splice(i,1);renderFiles()};li.appendChild(b);flist.appendChild(li)})}
@@ -185,7 +200,9 @@ fin.addEventListener('change',function(){addFiles(fin.files);fin.value=''});
 drop.addEventListener('drop',function(e){addFiles(e.dataTransfer.files)});
 function readFiles(){return Promise.all(picked.map(function(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res({name:f.name,data:String(r.result).split(',')[1]})};r.onerror=rej;r.readAsDataURL(f)})}))}
 document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();syncUrl();saveLinks();if(!ul.value){alert('Add the '+target()+' link first.');return}if(($('liveCompare').checked||$('redesign').checked)&&!$('live').value.trim()){alert('Add the Live link to compare with the live site.');return}var fd=new FormData(e.target);var body={url:ul.value,target:target(),path:$('path').value.trim()||'/',local:$('local').value.trim(),vercel:$('vercel').value.trim(),full:fd.get('scope')==='full',project:fd.get('project'),external:!!fd.get('external'),w3c:!!fd.get('w3c'),prodBuild:!!fd.get('prodBuild'),redesign:!!fd.get('redesign'),liveCompare:!!fd.get('liveCompare'),pagespeed:!!fd.get('pagespeed'),psPages:fd.get('psPages'),psEngine:fd.get('psEngine'),psKey:$('psKey').value.trim(),live:$('live').value.trim(),cob:fd.get('cob')};try{localStorage.setItem('cr-pskey',$('psKey').value.trim())}catch(e){}
-readFiles().then(function(files){body.files=body.redesign?files:[];start(body)})});
+if(!picked.length&&(HOSTED||!cobInFolder)){alert('Add the COB (client brief) first. The site’s phone, email and address are checked against it.');$('drop').scrollIntoView({block:'center'});return}
+var size=picked.reduce(function(a,f){return a+f.size},0);if(HOSTED&&size>3*1024*1024){alert('The COB files are too large to send online (over 3 MB). Save the COB as .docx or .txt, or run the checklist on your PC.');return}
+readFiles().then(function(files){body.files=files;start(body)})});
 function setVerdict(v,f,w,p){var el=$('verdict'),c=$('counts');if(!v){el.className='val prog';el.textContent='Running…';c.classList.remove('on');return}el.textContent=v;el.className='val '+(/FIX/.test(v)?'fail':/READY/.test(v)?'ok':'prog');if(f!=null){$('c-f').textContent=f;$('c-w').textContent=w;$('c-p').textContent=p;c.classList.add('on')}}
 var HOSTED=${HOSTED ? 'true' : 'false'};
 try{if($('qapw'))$('qapw').value=localStorage.getItem('cr-qapw')||''}catch(e){}
@@ -195,10 +212,12 @@ var pw=$('qapw').value;try{localStorage.setItem('cr-qapw',pw)}catch(e){}
 fetch('/run',{method:'POST',headers:{'content-type':'application/json','x-qa-password':pw},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){go.disabled=false;go.textContent='Run checklist';log.textContent=(j.log||[]).join(String.fromCharCode(10));if(j.state!=='done'){sum.textContent='Error: '+(j.error||'the run failed');return}
 sum.textContent=j.fails+' failures · '+j.warns+' warnings · '+j.passed+' rules passed';setVerdict(j.verdict,j.fails,j.warns,j.passed);
 var f=j.files||{},T=[['report.html','Open report','text/html'],['checklist-status.html','Open checklist status','text/html'],['live-compare.html','Open live comparison','text/html'],['pagespeed.html','Open PageSpeed report','text/html'],['site-qa-report.pdf','Download PDF report','application/pdf'],['checklist-status.md','Download status table','text/markdown'],['fix-prompt.md','Download fix prompt','text/markdown']];
-var h='';T.forEach(function(t){if(!f[t[0]])return;var url=b64url(f[t[0]],t[2]);h+='<a href="'+url+'" '+(t[2]==='text/html'?'target="_blank"':'download="'+t[0]+'"')+'>'+t[1]+'</a>'});done.innerHTML=h;done.style.display='block'}).catch(function(e){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+e.message})}
+var md={};['fix-prompt.md','report.md'].forEach(function(n){if(f[n])md[n]=b64url(f[n],'text/markdown')});
+if(f['report.html']){var rb=atob(f['report.html']),ra=new Uint8Array(rb.length);for(var i=0;i<rb.length;i++)ra[i]=rb.charCodeAt(i);var rt=new TextDecoder().decode(ra);Object.keys(md).forEach(function(n){rt=rt.split('href="'+n+'"').join('href="'+md[n]+'"')});f['report.html']=null;var rurl=URL.createObjectURL(new Blob([rt],{type:'text/html'}))}
+var h='';T.forEach(function(t){if(t[0]==='report.html'&&rurl){h+='<a href="'+rurl+'" target="_blank">'+t[1]+'</a>';return}if(!f[t[0]])return;var url=b64url(f[t[0]],t[2]);h+='<a href="'+url+'" '+(t[2]==='text/html'?'target="_blank"':'download="'+t[0]+'"')+'>'+t[1]+'</a>'});done.innerHTML=h;done.style.display='block'}).catch(function(e){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+e.message})}
 function start(body){if(HOSTED)return startHosted(body);
 var go=document.getElementById('go');go.disabled=true;go.textContent='Running…';var st=document.getElementById('status'),log=document.getElementById('log'),sum=document.getElementById('sum'),done=document.getElementById('done');st.style.display='block';log.style.display='block';log.textContent='';done.style.display='none';sum.textContent='Running…';setVerdict('');
-fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){var t=setInterval(function(){fetch('/status?id='+j.id).then(function(r){return r.json()}).then(function(s){log.textContent=s.log.join('\\n');log.scrollTop=log.scrollHeight;if(s.state==='done'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent=s.fails+' failures · '+s.warns+' warnings · '+s.passed+' rules passed';setVerdict(s.verdict,s.fails,s.warns,s.passed);done.innerHTML='<a href="'+s.report+'" target="_blank">Open report</a>'+(s.status?'<a href="'+s.status+'" target="_blank">Open checklist status ('+s.verdict+')</a>':'')+(s.pdf?'<a href="'+s.pdf+'" download>Download PDF report</a>':'')+(s.compare?'<a href="'+s.compare+'" target="_blank">Open live comparison</a>':'')+(s.pagespeed?'<a href="'+s.pagespeed+'" target="_blank">Open PageSpeed report</a>':'')+'<a href="'+s.prompt+'" target="_blank">Open fix prompt</a><a href="#" id="cp">Copy fix prompt</a>';done.style.display='block';document.getElementById('cp').onclick=function(ev){ev.preventDefault();fetch(s.prompt).then(function(r){return r.text()}).then(function(tx){navigator.clipboard.writeText(tx);ev.target.textContent='Copied ✓'})};window.open(s.report,'_blank')}else if(s.state==='error'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+s.error}})},1000)})}
+fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j.error){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+j.error;return}var t=setInterval(function(){fetch('/status?id='+j.id).then(function(r){return r.json()}).then(function(s){log.textContent=s.log.join('\\n');log.scrollTop=log.scrollHeight;if(s.state==='done'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent=s.fails+' failures · '+s.warns+' warnings · '+s.passed+' rules passed';setVerdict(s.verdict,s.fails,s.warns,s.passed);done.innerHTML='<a href="'+s.report+'" target="_blank">Open report</a>'+(s.status?'<a href="'+s.status+'" target="_blank">Open checklist status ('+s.verdict+')</a>':'')+(s.pdf?'<a href="'+s.pdf+'" download>Download PDF report</a>':'')+(s.compare?'<a href="'+s.compare+'" target="_blank">Open live comparison</a>':'')+(s.pagespeed?'<a href="'+s.pagespeed+'" target="_blank">Open PageSpeed report</a>':'')+'<a href="'+s.prompt+'" target="_blank">Open fix prompt</a><a href="#" id="cp">Copy fix prompt</a>';done.style.display='block';document.getElementById('cp').onclick=function(ev){ev.preventDefault();fetch(s.prompt).then(function(r){return r.text()}).then(function(tx){navigator.clipboard.writeText(tx);ev.target.textContent='Copied ✓'})};window.open(s.report,'_blank')}else if(s.state==='error'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+s.error}})},1000)})}
 </script></body></html>`;
 }
 
@@ -206,23 +225,29 @@ fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSO
 function pipeline(input, log) {
 	const opts = { url: input.url, full: input.full, project: input.project, external: input.external, w3c: input.w3c, prodBuild: input.prodBuild !== false, redesign: input.redesign };
 	if (input.maxPages) opts.maxPages = input.maxPages;
-	if (input.redesign) {
-		opts.live = input.live;
-		// Online: never read the shared COB folder (other clients' documents)
-		opts.cob = HOSTED ? path.join(require('os').tmpdir(), 'checklist-no-cob') : input.cob || projectInfo(input.project, input.url).cob;
-		const files = Array.isArray(input.files) ? input.files : [];
-		if (files.length) {
-			fs.mkdirSync(opts.cob, { recursive: true });
-			for (const f of files) {
-				const name = path.basename(String(f.name || '')).replace(/[^\w.\- ()]/g, '_');
-				if (!/\.(pdf|docx|txt|md|html?)$/i.test(name) || !f.data) continue;
-				fs.writeFileSync(path.join(opts.cob, name), Buffer.from(f.data, 'base64'));
-				log('COB uploaded: ' + name + ' → ' + opts.cob);
-			}
+	if (input.redesign) opts.live = input.live;
+	// COB (client brief): required for every run. Online it goes to a private temp folder for
+	// this run only and is deleted afterwards; on the PC it is saved in the project's COB folder.
+	const files = Array.isArray(input.files) ? input.files : [];
+	let tempCob = '';
+	if (HOSTED) {
+		tempCob = fs.mkdtempSync(path.join(require('os').tmpdir(), 'cob-'));
+		opts.cob = tempCob;
+	} else opts.cob = input.cob || projectInfo(input.project, input.url).cob;
+	if (files.length) {
+		fs.mkdirSync(opts.cob, { recursive: true });
+		for (const f of files) {
+			const name = path.basename(String(f.name || '')).replace(/[^\w.\- ()]/g, '_');
+			if (!/\.(pdf|docx|txt|md|html?)$/i.test(name) || !f.data) continue;
+			fs.writeFileSync(path.join(opts.cob, name), Buffer.from(f.data, 'base64'));
+			log('COB added: ' + name + (HOSTED ? '' : ' → ' + opts.cob));
 		}
 	}
-	if (input.redesign && !opts.live) opts.live = input.live;
-	return run(opts, log).then(async (r) => {
+	opts.cobCheck = !!opts.cob && fs.existsSync(opts.cob) && fs.readdirSync(opts.cob).some((n) => /\.(pdf|docx|txt|md|html?)$/i.test(n));
+	const cleanup = () => {
+		if (tempCob) fs.rmSync(tempCob, { recursive: true, force: true });
+	};
+	return run(opts, log).finally(cleanup).then(async (r) => {
 			const rel = '/reports/' + encodeURIComponent(r.files.stamp) + '/';
 			const out = { state: 'done', report: rel + 'report.html', prompt: rel + 'fix-prompt.md', fails: r.files.fails, warns: r.files.warns, passed: r.files.passed };
 			if (input.liveCompare && input.live) {
@@ -300,7 +325,11 @@ const handler = ((req, res) => {
 					res.writeHead(400, { 'content-type': 'application/json' });
 					return res.end(JSON.stringify({ state: 'error', error: 'Online version checks Vercel or live links only. Use the checklist on your PC for local links.' }));
 				}
-				Object.assign(input, { project: '', prodBuild: false, files: [], cob: '', psEngine: 'psi', psKey: process.env.PAGESPEED_API_KEY || '', maxPages: parseInt(process.env.HOSTED_MAX_PAGES || '10', 10) });
+				if (!Array.isArray(input.files) || !input.files.length) {
+					res.writeHead(400, { 'content-type': 'application/json' });
+					return res.end(JSON.stringify({ state: 'error', error: 'Add the COB (client brief) first. Every run checks phone, email and address against it.' }));
+				}
+				Object.assign(input, { project: '', prodBuild: false, cob: '', psEngine: 'psi', psKey: process.env.PAGESPEED_API_KEY || '', maxPages: parseInt(process.env.HOSTED_MAX_PAGES || '10', 10) });
 				const lines = [];
 				// Temp storage: keep only the 5 newest run folders (no deleting while a run is writing)
 				try {
@@ -310,7 +339,7 @@ const handler = ((req, res) => {
 				try {
 					const { r, out } = await pipeline(input, (m) => lines.push(m));
 					const files = {};
-					for (const f of ['report.html', 'checklist-status.html', 'checklist-status.md', 'fix-prompt.md', 'pagespeed.html', 'live-compare.html', 'site-qa-report.pdf']) {
+					for (const f of ['report.html', 'checklist-status.html', 'checklist-status.md', 'fix-prompt.md', 'report.md', 'pagespeed.html', 'live-compare.html', 'site-qa-report.pdf']) {
 						const p = path.join(r.files.dir, f);
 						if (fs.existsSync(p)) files[f] = fs.readFileSync(p).toString('base64');
 					}
@@ -320,6 +349,16 @@ const handler = ((req, res) => {
 					res.writeHead(500, { 'content-type': 'application/json' });
 					return res.end(JSON.stringify({ state: 'error', error: e.message, log: lines }));
 				}
+			}
+			const hasFiles = Array.isArray(input.files) && input.files.length;
+			const cobDir = input.cob || projectInfo(input.project, input.url).cob;
+			let inFolder = 0;
+			try {
+				inFolder = fs.readdirSync(cobDir).filter((n) => /\.(pdf|docx|txt|md|html?)$/i.test(n)).length;
+			} catch (e) {}
+			if (!hasFiles && !inFolder) {
+				res.writeHead(400, { 'content-type': 'application/json' });
+				return res.end(JSON.stringify({ state: 'error', error: 'Add the COB (client brief) first: drop the file in the COB box, or put it in ' + cobDir + '.' }));
 			}
 			const id = Date.now().toString(36);
 			const job = { state: 'running', log: [] };
