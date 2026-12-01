@@ -106,7 +106,51 @@ function writeResultsPage(dir) {
 	const live = readText(path.join(dir, 'live-compare.html'));
 	const ps = readText(path.join(dir, 'pagespeed.html'));
 	const runner = readText(path.join(dir, 'report.html'));
+	// Pages tab: every page checked, with its own result (sitemap runs send pageStats; full-site
+	// runs work it out from where each problem was found).
+	const pageList = results.pages || [];
+	let pagesHtml = '';
+	if (pageList.length > 1) {
+		const stats = results.pageStats || {};
+		const failedPages = new Set(results.failedPages || []);
+		const all0 = pageList.concat([...failedPages].filter((u) => !pageList.includes(u)));
+		const st = all0.map((u) => {
+			let s = stats[u];
+			if (s && !s.fi && s.ids) s = Object.assign({}, s, { fi: s.f ? s.ids : [], wi: s.f ? [] : s.ids });
+			if (!s || !s.fi) {
+				const mine = issues.filter((i) => i.where === u || String(i.where || '').startsWith(u + ' '));
+				s = Object.assign({ fi: [...new Set(mine.filter((i) => i.severity === 'fail').map((i) => i.id))], wi: [...new Set(mine.filter((i) => i.severity !== 'fail').map((i) => i.id))] }, s && s.err ? { err: s.err } : {});
+			}
+			return { u, s };
+		});
+		// Problems found on (nearly) every page come from the shared template: list them once,
+		// and mark each page only by its own problems.
+		const seenOn = new Map();
+		for (const { s } of st) for (const id of new Set(s.fi.concat(s.wi))) seenOn.set(id, (seenOn.get(id) || 0) + 1);
+		const minShare = Math.max(3, Math.ceil(st.length * 0.8));
+		const sitewide = new Set([...seenOn].filter(([, n]) => n >= minShare && st.length >= 5).map(([id]) => id));
+		const pr = st.map(({ u, s }) => {
+			const pf = s.fi.filter((id) => !sitewide.has(id));
+			const pw = s.wi.filter((id) => !sitewide.has(id));
+			const k = s.err ? 'nv' : pf.length ? 'fail' : pw.length ? 'check' : 'pass';
+			const label = s.err ? s.err : pf.length ? pf.length + ' problem' + (pf.length > 1 ? 's' : '') + ' on this page' : pw.length ? pw.length + ' to check' : sitewide.size ? 'Only the every-page problems' : 'No problems found';
+			return { u, k, label, ids: pf.concat(pw) };
+		});
+		const nf = pr.filter((p) => p.k === 'fail').length;
+		const swHtml = sitewide.size
+			? '<div class="sw"><p class="lab">On every page · fix once in the shared template</p><ul>' + [...sitewide].map((id) => '<li><span class="rid">' + esc(id) + '</span>' + esc(plain(id).title) + ' <span class="n">' + seenOn.get(id) + ' of ' + st.length + ' pages</span></li>').join('') + '</ul></div>'
+			: '';
+		pagesHtml =
+			swHtml +
+			'<div class="pbar"><label class="srch"><span class="lab">Find a page</span><input type="search" id="psearch" placeholder="e.g. blog, contact" autocomplete="off"></label><label class="only"><input type="checkbox" id="ponly"> Only pages with failures (' + nf + ')</label><span id="pcount">' + pr.length + ' pages</span></div>' +
+			'<ul class="plist">' +
+			pr
+				.map((p) => '<li data-s="' + p.k + '" data-u="' + esc(p.u.toLowerCase()) + '"><span class="mk ' + p.k + '">' + ICON[p.k] + '</span><a href="' + esc(p.u) + '" target="_blank" rel="noopener">' + esc(pathOf(p.u)) + '</a><span class="pl ' + p.k + '">' + esc(p.label) + '</span>' + (p.ids.length ? '<span class="pids">' + esc(p.ids.join(' · ')) + '</span>' : '') + '</li>')
+				.join('') +
+			'</ul>';
+	}
 	const tabs = [['list', 'Checklist', '']];
+	if (pagesHtml) tabs.push(['pages', 'Pages (' + pageList.length + ')', '']);
 	if (live) tabs.push(['live', 'Live comparison', live]);
 	if (ps) tabs.push(['ps', 'PageSpeed', ps]);
 	if (runner) tabs.push(['runner', 'Runner details', runner]);
@@ -126,7 +170,7 @@ function writeResultsPage(dir) {
 				? 'Nothing fails. ' + (n('check') + n('nv') + n('todo')) + ' rows still need a person: decide each Check, explain each Not verified, and do each To do.'
 				: 'Every row passed or does not apply. Ready to hand over.';
 	const when = new Date(meta.when);
-	const scope = meta.full ? 'Full site, ' + meta.pages + ' pages' : 'One page';
+	const scope = (results.options || {}).sitemap ? 'Every sitemap page (' + meta.pages + ' pages)' : meta.full ? 'Full site, ' + meta.pages + ' pages' : 'One page';
 	const site = meta.site || 'Website';
 
 	const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
@@ -190,6 +234,17 @@ iframe{display:block;width:100%;min-height:600px;border:0;background:var(--paper
 .dl a{display:inline-block;padding:9px 14px;border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600}
 .dl a:first-of-type{background:var(--ink);color:var(--paper)}.dl a:hover{background:var(--ink);color:var(--paper)}
 .empty{padding:24px 0;color:var(--graphite)}
+.pbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 22px;margin:16px 0 8px;font-size:13px;color:var(--graphite)}
+.srch{display:flex;flex-direction:column;gap:4px;flex:1 1 220px}.srch .lab{color:var(--ink)}
+.srch input{font:inherit;font-size:14px;padding:8px 10px;border:0;border-bottom:1.5px solid var(--ink);background:var(--field);color:var(--ink)}
+.srch input:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.only{display:flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer}.only input{accent-color:var(--ink);width:16px;height:16px}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:grid;grid-template-columns:22px 1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair)}
+.plist a{font-family:var(--mono);font-size:12.5px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.plist a:hover{text-decoration:underline}
+.pl{font-size:12px;font-weight:600;white-space:nowrap}.pl.fail{color:var(--red)}.pl.check{color:var(--amber)}.pl.pass{color:var(--green)}.pl.nv{color:var(--quiet)}
+.sw{margin:16px 0 4px;padding:12px 14px;background:var(--field);border-left:3px solid var(--red)}.sw ul{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px}.sw li{margin:4px 0}
+.pids{grid-column:2/4;font-family:var(--mono);font-size:11.5px;color:var(--quiet)}
 @media (max-width:720px){.sheet{padding:24px 18px 30px}h1{font-size:32px}.verdict{grid-template-columns:1fr}.verdict p{grid-column:1}.tally{grid-template-columns:repeat(3,1fr)}
 summary{grid-template-columns:22px 1fr;gap:4px 10px}.cid{grid-column:2}.ct{grid-column:2}.sl{grid-column:2}.more{padding-left:32px}.legend{grid-template-columns:1fr}}
 @media print{body{background:#fff;padding:0}.top,.tabs,.filterbar,.dl,.theme{display:none}.sheet{border:0;padding:0}details:not([open]) .more{display:block}}
@@ -208,7 +263,8 @@ ${listHtml}
 <p class="empty" id="none" hidden>No rows with this result.</p>
 <ul class="legend">${legend}</ul>
 </div>
-${tabs.slice(1).map((t) => '<div class="panel" id="p-' + t[0] + '" role="tabpanel" aria-labelledby="tab-' + t[0] + '" hidden><iframe title="' + esc(t[1]) + '" loading="lazy" srcdoc="' + esc(t[2]) + '"></iframe></div>').join('\n')}
+${pagesHtml ? '<div class="panel" id="p-pages" role="tabpanel" aria-labelledby="tab-pages" hidden>' + pagesHtml + '</div>' : ''}
+${tabs.filter((t) => t[2]).map((t) => '<div class="panel" id="p-' + t[0] + '" role="tabpanel" aria-labelledby="tab-' + t[0] + '" hidden><iframe title="' + esc(t[1]) + '" loading="lazy" srcdoc="' + esc(t[2]) + '"></iframe></div>').join('\n')}
 ${downloads.length ? '<div class="dl"><span class="lab">Download</span>' + downloads.map(([f, l]) => '<a href="' + f + '" download="' + f + '">' + esc(l) + '</a>').join('') + '</div>' : ''}
 </main>
 <script>
@@ -232,6 +288,9 @@ all('.panel').forEach(function(p){p.hidden=p.id!=='p-'+id});var f=document.query
 all('.tab').forEach(function(t,i,list){t.addEventListener('click',function(){select(t.id.slice(4))});
 t.addEventListener('keydown',function(e){var j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:-9;if(j===-9)return;j=(j+list.length)%list.length;list[j].focus();select(list[j].id.slice(4))})});
 select('list');
+var ps=$('#psearch'),po=$('#ponly');
+function pf(){var q=(ps.value||'').trim().toLowerCase(),only=po.checked,n=0;all('.plist li').forEach(function(li){var show=(!q||li.getAttribute('data-u').indexOf(q)>=0)&&(!only||li.getAttribute('data-s')==='fail');li.hidden=!show;if(show)n++});$('#pcount').textContent=n+' pages'}
+if(ps){ps.addEventListener('input',pf);po.addEventListener('change',pf)}
 })();
 </script></body></html>`;
 	const file = path.join(dir, 'results.html');

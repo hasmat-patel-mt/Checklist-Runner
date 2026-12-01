@@ -188,10 +188,70 @@ async function w3cValidate(url) {
 	return (j.messages || []).filter((m) => m.type === 'error');
 }
 
+// Every page in the sitemap (sitemap index files are followed). Used by "Every sitemap page".
+async function sitemapUrls(startUrl) {
+	const origin = new URL(startUrl).origin;
+	const out = [];
+	const seen = new Set();
+	const queue = [origin + '/sitemap.xml'];
+	while (queue.length && seen.size < 50) {
+		const sm = queue.shift();
+		if (seen.has(sm)) continue;
+		seen.add(sm);
+		let xml = '';
+		try {
+			const r = await fetch(sm, { headers: { 'user-agent': 'Mozilla/5.0 (checklist-runner)' } });
+			xml = r.ok ? await r.text() : '';
+		} catch (e) {}
+		const locs = [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)\s*(?:\]\]>)?\s*<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+		if (/<sitemapindex/i.test(xml)) locs.forEach((l) => queue.push(new URL(l, origin).href));
+		else
+			for (const l of locs) {
+				const u = normalizeUrl(origin + new URL(l, origin).pathname);
+				if (!u || out.includes(u)) continue;
+				const p = new URL(u).pathname;
+				if (FILE_EXT.test(p) || SKIP_CRAWL.test(p)) continue;
+				out.push(u);
+			}
+	}
+	const home = normalizeUrl(origin + '/');
+	if (home && !out.includes(home)) out.unshift(home);
+	return out;
+}
+
+// Link status for every collected link (shared by normal runs and the final step of sitemap runs).
+async function checkLinks(linkRefs, checked, external, add) {
+	const entries = [...linkRefs.entries()].filter(([href, refs]) => external || !refs[0].external);
+	for (let i = 0; i < entries.length; i += 8) {
+		await Promise.all(
+			entries.slice(i, i + 8).map(async ([href, refs]) => {
+				if (checked.has(href)) return;
+				const status = await linkStatus(href, refs[0].external);
+				if (status >= 400 || status === 0) {
+					const ext = refs[0].external;
+					const pagesUsing = [...new Set(refs.map((r) => r.page))];
+					const total = Math.max(pagesUsing.length, refs.total || 0);
+					add(
+						refs.some((r) => /btn|button/i.test(r.sel)) ? 'NAV-04' : 'HTML-08',
+						ext && (status === 0 || status === 403 || status === 429) ? 'warn' : 'fail',
+						pagesUsing[0] + (total > 1 ? ' (+' + (total - 1) + ' more pages)' : ''),
+						(status ? status : 'No response') + ' → ' + href + ' (link text "' + refs[0].text + '", ' + refs[0].sel + ')',
+						ext ? 'Update or remove the external link.' : 'Fix the link or add a 301 redirect in vercel.json.',
+					);
+				}
+			}),
+		);
+	}
+}
+
 async function run(input, log = console.log) {
 	const opts = Object.assign({}, DEFAULTS, input);
+	// Sitemap runs: "batch" checks a given list of pages and returns raw results (no report);
+	// "merged" is the final step that gets every batch's results and writes the report.
+	const BATCH = !!opts.batch;
+	const MERGED = opts.merged || null;
 	opts.project = expand(opts.project || '');
-	if (!opts.project && !require('./browser').HOSTED) {
+	if (!opts.project && !require('./browser').HOSTED && !BATCH) {
 		opts.project = await detectProject(opts.url);
 		log(opts.project ? 'Project detected from the link: ' + opts.project : 'No local project matches this link. Page checks only; code checks are skipped.');
 	}
@@ -200,7 +260,7 @@ async function run(input, log = console.log) {
 	if (!input.cob) opts.cob = info.cob;
 	// The COB is required: command-line runs check it whenever the project's COB folder has one.
 	if (opts.cobCheck === undefined) opts.cobCheck = countCob(opts.cob) > 0;
-	if (!opts.cobCheck) log('No COB found (' + opts.cob + '). Phone, email and address are NOT checked; add the COB, it is required.');
+	if (!opts.cobCheck && !BATCH) log('No COB found (' + opts.cob + '). Phone, email and address are NOT checked; add the COB, it is required.');
 	if (!input.live) opts.live = info.live;
 	const siteName = input.siteName || info.siteName;
 	opts.widths = opts.widths || DEFAULTS.widths;
@@ -209,9 +269,9 @@ async function run(input, log = console.log) {
 	const issues = [];
 	const add = (id, severity, where, detail, fix) => issues.push({ id, severity, where, detail, fix });
 
-	const cfg = hasProject ? runSourceChecks(opts.project, add, log) : { phone: '', legal: false };
-	if (!hasProject && input.project) log('Project folder not found or not a Jekyll project. Code checks are skipped.');
-	opts.prodBuild = !!opts.prodBuild && hasProject;
+	const cfg = hasProject && !BATCH ? runSourceChecks(opts.project, add, log) : hasProject ? { phone: info.phone, legal: info.legal } : { phone: '', legal: false };
+	if (!hasProject && input.project && !BATCH) log('Project folder not found or not a Jekyll project. Code checks are skipped.');
+	opts.prodBuild = !!opts.prodBuild && hasProject && !BATCH;
 
 	if (opts.prodBuild) await prodBuild(opts.project, add, log);
 
@@ -228,7 +288,7 @@ async function run(input, log = console.log) {
 	const pages = [];
 	const linkRefs = new Map();
 
-	if (opts.full) {
+	if (opts.full && !BATCH && !MERGED) {
 		try {
 			const sm = await (await fetch(origin + '/sitemap.xml')).text();
 			for (const m of sm.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
@@ -241,7 +301,51 @@ async function run(input, log = console.log) {
 		} catch (e) {}
 	}
 
-	while (queue.length && pages.length < (opts.full ? opts.maxPages : 1)) {
+	const collect = (res, url) => {
+		pages.push(res);
+		for (const l of res.links) {
+			if (!l.href) continue;
+			if (!linkRefs.has(l.href)) linkRefs.set(l.href, []);
+			linkRefs.get(l.href).push({ page: url, text: l.text, sel: l.sel, external: !!l.external });
+		}
+	};
+	if (BATCH) {
+		// A given list of pages, a few at a time; no crawling.
+		const list = (opts.urls || []).slice();
+		const n = Math.max(1, Math.min(6, opts.concurrency || 2));
+		const failed = [];
+		await Promise.all(
+			Array.from({ length: n }, async () => {
+				while (list.length) {
+					const url = list.shift();
+					log('Checking ' + url);
+					const res = await checkPage(context, url, pageOpts, add, log);
+					if (res) collect(res, url);
+					else failed.push(url);
+				}
+			}),
+		);
+		await browser.close();
+		const keepText = (p) => {
+			const path0 = new URL(p.url).pathname;
+			return path0 === '/' || /contact|location|office/i.test(path0);
+		};
+		const links = [...linkRefs.entries()].map(([href, refs]) => [href, refs.slice(0, 5), refs.length]);
+		return { pages: pages.map((p) => p.url), failed, issues, links, texts: pages.filter(keepText).map((p) => ({ url: p.url, mainText: p.mainText, footerText: p.footerText })) };
+	}
+	if (MERGED) {
+		// Final step of a sitemap run: every batch's results come in; no pages are loaded again.
+		for (const i of MERGED.issues || []) issues.push(i);
+		const texts = new Map((MERGED.texts || []).map((t) => [t.url, t]));
+		for (const u of MERGED.pages || []) pages.push(Object.assign({ url: u, mainText: '', footerText: '', links: [] }, texts.get(u) || {}));
+		for (const [href, refs, total] of MERGED.links || []) {
+			const list = refs.slice();
+			list.total = total;
+			linkRefs.set(href, list);
+		}
+	}
+
+	while (!MERGED && queue.length && pages.length < (opts.full ? opts.maxPages : 1)) {
 		const url = queue.shift();
 		log('Checking page ' + (pages.length + 1) + ': ' + url);
 		const res = await checkPage(context, url, pageOpts, add, log);
@@ -262,27 +366,8 @@ async function run(input, log = console.log) {
 	}
 
 	log('Checking ' + linkRefs.size + ' unique link(s)' + (opts.external ? ' (including external)' : ''));
-	const checked = new Set(pages.map((p) => p.url));
-	const entries = [...linkRefs.entries()].filter(([href, refs]) => opts.external || !refs[0].external);
-	for (let i = 0; i < entries.length; i += 8) {
-		await Promise.all(
-			entries.slice(i, i + 8).map(async ([href, refs]) => {
-				if (checked.has(href)) return;
-				const status = await linkStatus(href, refs[0].external);
-				if (status >= 400 || status === 0) {
-					const ext = refs[0].external;
-					const pagesUsing = [...new Set(refs.map((r) => r.page))];
-					add(
-						refs.some((r) => /btn|button/i.test(r.sel)) ? 'NAV-04' : 'HTML-08',
-						ext && (status === 0 || status === 403 || status === 429) ? 'warn' : 'fail',
-						pagesUsing[0] + (pagesUsing.length > 1 ? ' (+' + (pagesUsing.length - 1) + ' more pages)' : ''),
-						(status ? status : 'No response') + ' → ' + href + ' (link text "' + refs[0].text + '", ' + refs[0].sel + ')',
-						ext ? 'Update or remove the external link.' : 'Fix the link or add a 301 redirect in vercel.json.',
-					);
-				}
-			}),
-		);
-	}
+	const checked = new Set(pages.map((p) => p.url).concat(MERGED ? MERGED.failed || [] : []));
+	await checkLinks(linkRefs, checked, opts.external, add);
 
 	log('Checking sitemap.xml');
 	try {
@@ -293,6 +378,7 @@ async function run(input, log = console.log) {
 		const sitemapPaths = new Set(locs.map((l) => new URL(l, origin).pathname.replace(/\/$/, '')));
 		for (const l of locs) {
 			const local = origin + new URL(l, origin).pathname;
+			if (checked.has(normalizeUrl(local))) continue; // already loaded as a page
 			const s = await linkStatus(local, false);
 			if (s >= 400 || s === 0) add('SEO-06', 'fail', l, 'Sitemap URL returns ' + (s || 'no response'), 'Remove it from the sitemap (sitemap: false) or fix the page.');
 		}
@@ -352,10 +438,16 @@ async function run(input, log = console.log) {
 		standards,
 		redesign,
 	};
+	if (MERGED) {
+		result.options.sitemap = true;
+		result.pageStats = MERGED.pageStats || null;
+		result.failedPages = MERGED.failed || [];
+		if (MERGED.started) result.started = MERGED.started;
+	}
 	if (redesign && redesign.live) result.options.live = redesign.live;
 	const out = writeReports(result);
 	log('Done. Report: ' + out.html);
 	return Object.assign(result, { files: out, project: hasProject ? info.project : "" });
 }
 
-module.exports = { run, DEFAULTS, projectInfo, listProjects, detectProject, findBrowser };
+module.exports = { run, sitemapUrls, DEFAULTS, projectInfo, listProjects, detectProject, findBrowser };

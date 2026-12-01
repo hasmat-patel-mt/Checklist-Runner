@@ -46,7 +46,10 @@ The runner opens at **http://127.0.0.1:4300**. Close the window to stop it. Afte
 ## Using the page
 
 1. **Page link**: the page to check. Local (`http://127.0.0.1:4000/…`, so start Jekyll first), a Vercel preview or the live site.
-2. **What to check**: **This page only**, or **Full site** (follows every internal link and the sitemap, up to 150 pages).
+2. **Scope** (the ⓘ next to it explains the limits):
+   - **This page**: one page.
+   - **Full site**: follows the internal links from the page, up to 150 pages (10 online).
+   - **Every sitemap page**: every link in `sitemap.xml` (sitemap index files are followed), including all blog posts, with no page limit. The page sends the pages to the runner a few at a time and shows progress ("Checked 32 of 245 pages · about 9 minutes left"); keep the tab open. Online, each small batch has to finish within Vercel's 5 minutes, not the whole run. About 5–10 minutes for 250 pages on a PC. The results page gets a **Pages** tab with ✓/✕ for every page and a search box.
 3. **Project folder**: leave it empty. The runner finds the project from the link by comparing the page with every Jekyll project in your projects folder (built `_site` files, site address, phone, company name). The line under the field shows which project it found. You can also pick or paste a folder yourself.
    - If no project matches (for example a site you do not have locally), the page checks still run. The code checks (SCSS, front matter, config, production build) are skipped and the report says so.
    - If two folders are exact copies of the same project, the runner picks one and shows its path, so check it.
@@ -54,12 +57,10 @@ The runner opens at **http://127.0.0.1:4300**. Close the window to stop it. Afte
    - **Check external links**: also tests links to other sites (slower).
    - **Test a production build** (on by default): runs `JEKYLL_ENV=production bundle exec jekyll build` into a temporary folder and reports build errors, warnings and working files that would be published. Needs Ruby and Bundler; on Windows it uses RubyInstaller's own `ruby.exe` (e.g. `C:Ruby32-x64in`), not the Microsoft Store shortcut. Set `"ruby"` in `checklist.config.json` (or `RUBY_EXE`) if Ruby is somewhere else.
    - **W3C HTML validation**: sends the page HTML to validator.w3.org, for the first 10 pages.
-   - **Redesign project**: for sites that replace an old site:
-     - **Live / old site link**: filled in from the project's `_config.yml → url`, or from the COB's "Website URL" line. The runner lists every live page that has no dev page and no 301 redirect in `vercel.json`, and compares the h1, homepage title and description, content, PDFs and social links.
-     - **Upload COB**: drag the COB onto the upload box (.pdf, .docx, .txt or .md). It is saved into that project's own COB folder.
-     - **COB folder**: `../COB/<project folder name>/`. The runner reads the phone numbers, emails and addresses and checks them against the site and `_config.yml`.
-5. **Recent reports → Clear** deletes every saved report folder in `reports/` (it asks first; it cannot be undone).
-6. Click **Run checklist**. The report opens when the run finishes. Use **Copy fix prompt**, then paste it into Claude Code in the project.
+   - **Redesign checks**: for sites that replace an old site. **Live / old site link**: filled in from the project's `_config.yml → url`. The runner reads the live sitemap (or, when the live site blocks automated requests, the Wayback Machine copy of it) and lists every live page that has no new page and no 301 redirect in `vercel.json`.
+5. **Client brief (COB), required**: drop the COB on the upload box (.pdf, .docx, .txt or .md), or keep it in `../COB/<project folder name>/` (a COB already there counts). The runner checks the site's phone numbers, emails and addresses against it, because the COB has the client's latest details. Online, the COB is used for that run only and then deleted.
+6. **Recent reports → Clear** deletes every saved report folder in `reports/` (it asks first; it cannot be undone).
+7. Click **Run checklist**. The results page opens when the run finishes: verdict, every checklist row with ✓/✕, and tabs for pages, live comparison, PageSpeed and runner details. Use **Copy fix prompt**, then paste it into Claude Code in the project.
 
 ## Command line
 

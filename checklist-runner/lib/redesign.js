@@ -141,8 +141,22 @@ async function fetchText(url) {
 	}
 }
 
+// <loc> values, with or without <![CDATA[ ]]> (WordPress / All in One SEO sitemaps use CDATA).
+const locsOf = (xml) => [...xml.matchAll(/<(url|sitemap)>\s*<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)\s*(?:\]\]>)?\s*<\/loc>/gi)].map((m) => decodeXmlText(m[2]));
+
 async function liveSitemapUrls(liveUrl, log) {
 	const origin = new URL(liveUrl).origin;
+	let found = await readSitemaps(origin, (u) => u);
+	if (!found.size) {
+		// The live site blocks automated requests (e.g. Cloudflare): use the Wayback Machine copy.
+		found = await readSitemaps(origin, (u) => 'https://web.archive.org/web/2id_/' + u);
+		if (found.size) log('Live sitemap blocked; using the Wayback Machine copy');
+	}
+	log('Live: ' + found.size + ' URL(s) found in the live sitemap');
+	return [...found].map(([url, source]) => ({ url, source }));
+}
+
+async function readSitemaps(origin, via) {
 	const found = new Map();
 	const queue = ['/sitemap.xml', '/sitemap_index.xml', '/wp-sitemap.xml', '/page-sitemap.xml'].map((p) => origin + p);
 	const seen = new Set();
@@ -150,9 +164,9 @@ async function liveSitemapUrls(liveUrl, log) {
 		const u = queue.shift();
 		if (seen.has(u)) continue;
 		seen.add(u);
-		const xml = await fetchText(u);
+		const xml = await fetchText(via(u));
 		if (!xml || !/<(urlset|sitemapindex)/i.test(xml)) continue;
-		const locs = [...xml.matchAll(/<url>\s*<loc>\s*([^<\s]+)\s*<\/loc>|<sitemap>\s*<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => decodeXmlText(m[1] || m[2]));
+		const locs = locsOf(xml);
 		if (/<sitemapindex/i.test(xml)) locs.filter((l) => !/(image|attachment|media|tag|author|format|product_tag)[-_]?sitemap|sitemap[-_]?(image|attachment|media|tag|author)/i.test(l)).forEach((l) => queue.push(l));
 		else
 			locs
@@ -163,8 +177,7 @@ async function liveSitemapUrls(liveUrl, log) {
 				});
 		if (found.size && u.endsWith('/sitemap.xml') && !/<sitemapindex/i.test(xml)) break;
 	}
-	log('Live: ' + found.size + ' URL(s) found in the live sitemap');
-	return [...found].map(([url, source]) => ({ url, source }));
+	return found;
 }
 
 async function runRedesign({ cobOnly, root, cobFolder, liveUrl, devOrigin, phone, pages, context, add, log }) {
@@ -355,4 +368,4 @@ async function runRedesign({ cobOnly, root, cobFolder, liveUrl, devOrigin, phone
 	return summary;
 }
 
-module.exports = { runRedesign, readCob, extractContacts };
+module.exports = { runRedesign, readCob, extractContacts, liveSitemapUrls };
