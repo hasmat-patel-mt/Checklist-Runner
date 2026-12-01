@@ -1,0 +1,91 @@
+const AREAS = [
+	{ key: 'visitor', title: 'What visitors see', intro: 'Problems a visitor can notice: broken links, errors, wrong contact details, repeated or filler text.' },
+	{ key: 'redesign', title: 'Old site vs new site', intro: 'Pages, headings and content from the live site that are not on the new site yet.' },
+	{ key: 'seo', title: 'Google & SEO', intro: 'Things that affect how the site shows up in Google and when shared on social media.' },
+	{ key: 'speed', title: 'Images, fonts & speed', intro: 'Things that make pages load slower, mostly on phones.' },
+	{ key: 'code', title: 'Code tidiness', intro: 'Code that works but breaks our coding rules. Visitors will not notice, but it must be cleaned before launch.' },
+	{ key: 'cleanup', title: 'Project clean-up', intro: 'Leftover template files and settings to delete before launch.' },
+];
+
+const P = {
+	'CSS-01': ['code', 'calc() is used in the CSS', 'calc() breaks our CSS minifier, so the styles can stop working on the live site.', 'Replace each calc() with the actual value.'],
+	'CSS-02': ['code', 'Sizes use vw / vh / vmin / vmax', 'Screen-based sizes cause sideways scrolling and odd sizes on some screens.', 'Use px, %, max-width and media queries instead.'],
+	'CSS-03': ['code', 'CSS grid is used for layout', 'Our standard is flexbox for every layout, so all pages behave the same.', 'Rebuild these layouts with flexbox.'],
+	'CSS-04': ['code', 'Comments left in the SCSS', 'Only section banners like /*** SECTION ***/ are allowed. Other comments are clutter.', 'Delete these comments.'],
+	'CSS-05': ['code', 'line-height uses px', 'Fixed px line-height does not scale when the font size changes.', 'Use a ratio instead: line-height px ÷ font size px (70 ÷ 60 = 1.1667).'],
+	'CSS-06': ['code', 'Headings are forced into capitals with CSS', 'Google and screen readers read the text as typed, so the CSS capitals hide the real text.', 'Remove text-transform and type the heading in the case you want.'],
+	'CSS-07': ['code', 'Colours typed by hand instead of using variables', 'If a brand colour changes, these places will not update.', 'Use the colour variable named next to each line.'],
+	'CSS-09': ['visitor', 'Text is hard to read (low contrast)', 'Light text on a light background is hard to read and fails accessibility rules.', 'Use a darker text colour (muted text = $muted-font-color).'],
+	'CSS-10': ['visitor', 'The page scrolls sideways', 'Something is wider than the screen, so the page wobbles left and right on phones.', 'Find the wide element and keep it inside the screen width.'],
+	'HTML-02': ['seo', 'Headings are out of order', 'Google and screen readers expect one h1 first, then h2, h3 in order.', 'Use one h1 per page and do not skip heading levels.'],
+	'HTML-03': ['redesign', 'Homepage heading differs from the old site', 'Changing the main heading can change how Google ranks the homepage.', 'Keep the old heading, or leave a comment so SEO can review the new one.'],
+	'HTML-04': ['code', 'Old HTML left commented out', 'Unused commented-out markup is clutter and can confuse the next developer.', 'Delete the commented-out HTML.'],
+	'HTML-05': ['visitor', 'Placeholder (lorem ipsum) text on the site', 'Visitors would see fake text.', 'Replace it with real content, or ask the client for it.'],
+	'HTML-06': ['visitor', 'Links or buttons that go nowhere', 'Clicking them does nothing or reloads the page.', 'Add the real link, or use a button if it is not a link.'],
+	'HTML-07': ['seo', 'Links with capital letters', 'Mixed-case links can lead to duplicate pages or 404s.', 'Make internal links lowercase and add redirects for old addresses.'],
+	'HTML-08': ['visitor', 'Broken links or missing files', 'Visitors get a "page not found", or an image/file does not load.', 'Fix the path, or remove the link.'],
+	'HTML-09': ['seo', 'Page names are not capitalized properly', 'The page name shows in menus, breadcrumbs and the admin panel, so it should look tidy.', 'Write page names in Title Case (Tour Our Championship Course).'],
+	'SEO-04': ['redesign', 'Homepage Google title or description changed', 'The homepage title and description affect how the client shows up in Google.', 'Keep the old ones, or get SEO to approve the new ones.'],
+	'CON-05': ['visitor', 'Videos to check for the phone number', 'A video can show or say an old phone number, and the checklist cannot watch it.', 'Watch each video listed and confirm the phone number matches the COB.'],
+	'CNT-10': ['visitor', 'Attorney advertising wording to review', 'Words like "best", "specialist" or "guarantee" can break attorney advertising rules unless they can be proven.', 'Remove or reword them, or flag them for the firm to approve.'],
+	'CNT-11': ['visitor', 'Links to another state’s law', 'A law firm citing another state’s law can mislead visitors about their rights.', 'Use the firm’s own state statute or agency, and check the sentence.'],
+	'CNT-12': ['visitor', 'The client already reported this and it is still there', 'Repeating issues the client already found is the most visible kind of mistake.', 'Fix it as the client asked, or record the client’s decision and remove it from the list.'],
+	'CON-09': ['visitor', 'Fax number is a tap-to-call link', 'On a phone, tapping it would dial a fax line.', 'Show the fax number as plain text, not a tel: link.'],
+	'CNT-09': ['visitor', 'The same fact is different on different pages', 'Different years of experience, client counts or ratings on different pages look careless and can break attorney advertising rules.', 'Confirm the right figure with the client and use it everywhere.'],
+	'CFG-11': ['cleanup', 'Working files would be published on the site', 'README files, audit spreadsheets and workflow notes would be publicly visible on the live site.', 'Add them to exclude: in _config.yml, or delete them.'],
+	'CON-08': ['visitor', 'Social media links are wrong or missing', 'Visitors who click the icons should land on the client\'s own pages.', 'Link each icon to the client\'s own account.'],
+	'CFG-07': ['cleanup', 'Production build has errors or warnings', 'The live site is built in production mode; anything that breaks there breaks the launch.', 'Fix the error or warning shown, then build again.'],
+	'A11Y-01': ['visitor', 'Accessibility errors', 'People using screen readers or keyboards may not be able to use these parts of the page.', 'Fix each item; the link under "Technical details" explains how.'],
+	'IMG-06': ['redesign', 'PDFs from the old site are missing', 'Links to these documents will break when the new site goes live.', 'Download each PDF from the old site, add it to the project and link it.'],
+	'HTML-11': ['code', 'HTML has validation errors', 'Invalid HTML can show differently in different browsers.', 'Fix each error the W3C validator lists.'],
+	'SEO-01': ['seo', 'Pages missing their Google title or description', 'Google will show a default or random text for these pages.', 'Add seo.titletag and seo.description to the page front matter.'],
+	'SEO-02': ['seo', 'Odd characters in titles or descriptions', 'Codes like &amp;#39; show up as junk in Google results.', 'Use plain & and \' characters.'],
+	'SEO-03': ['seo', 'Google title or description is too long or too short', 'Google cuts long text and ignores very short descriptions.', 'Title up to 60 characters; description 70–160 characters.'],
+	'SEO-05': ['seo', 'Pages missing from the sitemap', 'Google may not find these pages.', 'Add sitemap: true to the page front matter.'],
+	'SEO-06': ['seo', 'Sitemap problems', 'A broken sitemap stops Google from finding pages.', 'Fix the sitemap so it lists every page and has no broken links.'],
+	'SEO-07': ['seo', 'A group of pages is left out of the sitemap', 'Google may not find these pages.', 'Add the collection to sitemap.xml if its pages should be listed.'],
+	'SEO-09': ['seo', 'Favicon, share image or theme colour not set', 'The browser tab icon, the Facebook/LinkedIn preview image or the phone toolbar colour will be missing.', 'Set the favicon, og:image and theme-color.'],
+	'SEO-10': ['seo', 'FindLaw links or badges found', 'FindLaw links must be removed from the site.', 'Remove the FindLaw link or badge.'],
+	'CON-01': ['visitor', 'Wrong phone number', 'Visitors would call the wrong number.', 'Use the phone number from the COB / _config.yml.'],
+	'CON-02': ['visitor', 'Phone numbers are not clickable', 'On a phone, visitors cannot tap to call.', 'Make every phone number a tel: link.'],
+	'CON-03': ['visitor', 'No phone icon in the mobile menu', 'Mobile visitors have no quick way to call.', 'Add a phone icon linked to the phone number in the mobile nav.'],
+	'CON-04': ['visitor', 'Address does not match the COB', 'Visitors could go to the wrong place.', 'Use the address from the COB.'],
+	'CON-06': ['visitor', 'Footer links are wrong or missing', 'The footer must have privacy policy, accessibility statement and social links (disclaimer only for legal sites).', 'Fix the footer links.'],
+	'CON-07': ['visitor', 'Copyright year is typed by hand', 'It will show the wrong year next January.', 'Let the template script set the year.'],
+	'FRM-01': ['visitor', 'Form has no required phone field', 'The client cannot call people back.', 'Add a required phone number field.'],
+	'FRM-02': ['visitor', 'Form field names are not tidy', 'The email the client receives shows names like "message" instead of "Message".', 'Use clean names like "Name", "Phone Number", "Email".'],
+	'FRM-04': ['visitor', 'Contact form on a page where it should not be', 'Thank you, privacy, accessibility, disclaimer and 404 pages must not have a form or contact button.', 'Hide the form on these pages.'],
+	'IMG-01': ['speed', 'Images load before they are needed', 'Every image loads at once, which slows the first view of the page.', 'Use class="lazyload" with data-src for images below the top banner.'],
+	'IMG-02': ['speed', 'No smaller image for phones', 'Phones download the big desktop image.', 'Add a <picture> with a mobile <source>.'],
+	'IMG-03': ['visitor', 'Images without a description (alt text)', 'Screen readers and Google cannot tell what the image shows.', 'Add a short alt text describing each image.'],
+	'IMG-04': ['visitor', 'Logo is an SVG', 'SVG logos look blurry on some phones and tablets.', 'Use the .webp logo.'],
+	'FNT-01': ['speed', 'Old font file formats', 'Only woff and woff2 fonts are allowed; other formats are larger and slower.', 'Convert the font to woff2, or delete it if unused.'],
+	'FNT-02': ['speed', 'Main fonts are not preloaded', 'The heading text flashes or jumps while the font loads.', 'Preload the hero/titlebar fonts in header-meta-include.html.'],
+	'PERF-02': ['speed', 'Scripts that may not be used', 'Unused scripts slow down every page.', 'Check each one and remove it if nothing uses it.'],
+	'PERF-03': ['visitor', 'Errors in the browser console', 'Something on the page failed to load or run.', 'Fix the error shown.'],
+	'NAV-04': ['visitor', 'Buttons lead to broken pages', 'Visitors who click these buttons hit an error.', 'Fix the button link or the page it leads to.'],
+	'RES-01': ['visitor', 'Layout breaks at some screen sizes', 'The page looks wrong at some screen widths.', 'Fix the layout at the widths listed.'],
+	'A11Y-02': ['visitor', 'Text is hard to read (low contrast)', 'Fails accessibility rules.', 'Use a darker text colour.'],
+	'A11Y-03': ['visitor', 'Missing labels for screen readers', 'Images, links or form fields cannot be understood by screen readers.', 'Add alt text, link text and form labels.'],
+	'CFG-01': ['cleanup', 'Site address in _config.yml is wrong', 'Links in the sitemap and share previews will be wrong.', 'Use https and no slash at the end.'],
+	'CFG-02': ['cleanup', 'Company name not set in _config.yml', 'The company name will be blank where the template uses it.', 'Set company in _config.yml.'],
+	'CFG-03': ['cleanup', 'htaccess file still in the project', 'Not needed on Vercel.', 'Delete it.'],
+	'CFG-04': ['cleanup', 'Template README still in the project', 'Leftover template file.', 'Delete README-for-html-websites.md.'],
+	'CFG-05': ['cleanup', 'Search page exists but search is not set up', 'A page nobody can reach, or a search that does not work.', 'Delete search.md, unless search is set up.'],
+	'CFG-06': ['cleanup', 'Unused "components" collection is still set up', 'Leftover template setting.', 'Remove the components collection from _config.yml.'],
+	'CNT-02': ['visitor', 'Testimonials repeated or without a name', 'The same quote shown several times looks unprofessional.', 'Use unique testimonials with a name or initials (ask the client if more are needed).'],
+	'CNT-07': ['redesign', 'Old site pages missing on the new site', 'Anyone with a bookmark or a Google link to these pages will get "page not found", and Google rankings can drop.', 'Build each page on the new site, or add a 301 redirect in vercel.json.'],
+	'CNT-08': ['visitor', 'Contact details not checked against the COB', 'Phone, email and address must match what the client gave us.', 'Put the COB file in checklist/COB/ and run again.'],
+};
+
+const CLIENT_INPUT = new Set(['HTML-05', 'CNT-02', 'CNT-08', 'CON-04']);
+
+function plain(id, rule) {
+	const p = P[id];
+	if (p) return { area: p[0], title: p[1], why: p[2], todo: p[3] };
+	const sec = (rule && rule.section) || '';
+	const area = /CSS/.test(sec) ? 'code' : /SEO/.test(sec) ? 'seo' : /Image|perf/i.test(sec) ? 'speed' : /clean/i.test(sec) ? 'cleanup' : 'visitor';
+	return { area, title: rule ? rule.rule.replace(/`/g, '') : id, why: '', todo: '' };
+}
+
+module.exports = { AREAS, plain, CLIENT_INPUT };

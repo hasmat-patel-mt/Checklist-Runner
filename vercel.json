@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 300,
+      "memory": 2048,
+      "includeFiles": "{PROJECT-STANDARDS.md,ai-workflow/checklist.md,checklist-runner/lib/**,checklist-runner/checklist.config.json}",
+      "excludeFiles": "{node_modules/lighthouse/**,node_modules/chrome-launcher/**,node_modules/pdfjs-dist/**,checklist-runner/node_modules/**,checklist-runner/reports/**}"
+    }
+  }
+}

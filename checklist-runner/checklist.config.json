@@ -1,0 +1,14 @@
+{
+  "projectsRoot": {
+    "windows": "C:\\Jekyll",
+    "mac": "~/Sites"
+  },
+  "url": "http://127.0.0.1:4000/",
+  "cob": "../COB",
+  "maxPages": 150,
+  "port": 4300,
+  "report": {
+    "company": "",
+    "logo": ""
+  }
+}

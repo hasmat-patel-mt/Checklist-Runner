@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-Delivery QA Process</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column (~760px) with wider bands for the pipeline and the check matrix */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #16202e;
+  --muted: #566173;
+  --line: #dde2ea;
+  --accent: #1f6f6b;
+  --accent-soft: #e3f1ef;
+  --warn: #9a5b00;
+  --warn-soft: #fdf3e1;
+  --bad: #b3261e;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10161f; --surface: #172030; --ink: #e6ebf2; --muted: #9aa6b8; --line: #2a3546;
+    --accent: #5cc3b9; --accent-soft: #173a3a; --warn: #f0b45a; --warn-soft: #3a2c14; --bad: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10161f; --surface: #172030; --ink: #e6ebf2; --muted: #9aa6b8; --line: #2a3546;
+  --accent: #5cc3b9; --accent-soft: #173a3a; --warn: #f0b45a; --warn-soft: #3a2c14; --bad: #ff8a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; }
+.read { max-width: 720px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 2.9rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; font-weight: 600; margin-bottom: 12px; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
+.lead { font-size: 1.15rem; color: var(--muted); margin-top: 14px; }
+header { padding-block: 56px 36px; border-bottom: 1px solid var(--line); }
+header .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 22px; font-size: 14px; color: var(--muted); }
+header .meta b { color: var(--ink); font-weight: 600; }
+section { padding-block: 44px 8px; }
+section > .read > p + p { margin-top: 12px; }
+.code { font-family: var(--mono); font-size: 0.82em; background: var(--accent-soft); color: var(--accent); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+
+/* pipeline */
+.pipe { list-style: none; padding: 0; margin: 22px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: step; }
+.pipe li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pipe li::before { counter-increment: step; content: "Step " counter(step); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.pipe li.gate { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pipe p { font-size: 14px; color: var(--muted); }
+.who { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-top: auto; padding-top: 6px; }
+
+/* check matrix */
+.tablewrap { overflow-x: auto; margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.how { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* sources */
+.sources { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.src { border-top: 3px solid var(--accent); background: var(--surface); padding: 16px; border-radius: 0 0 10px 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
+.src .rank { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.src p { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.note { margin-top: 18px; padding: 14px 16px; background: var(--warn-soft); border-radius: 8px; font-size: 14.5px; }
+.note b { color: var(--warn); }
+
+/* sample comments */
+.comments { display: grid; gap: 14px; margin-top: 20px; }
+.cm { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cm .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 10px 16px; background: var(--bg); border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.cm .top b { color: var(--ink); font-weight: 500; }
+.cm .body { padding: 14px 16px 16px; font-size: 15px; display: grid; gap: 10px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.sw { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 8px 8px; font-size: 13.5px; }
+.chip { width: 54px; height: 34px; border-radius: 5px; background: #ffffff; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+.sw .ratio { font-family: var(--mono); font-size: 12.5px; }
+.fail { color: var(--bad); } .pass { color: var(--accent); }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs > div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; min-width: 0; }
+.vs .lbl { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); display: block; margin-bottom: 4px; }
+.status { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* responsibilities */
+.roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.role { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+.role ul { margin: 10px 0 0; padding-left: 18px; font-size: 14.5px; display: grid; gap: 6px; }
+.role.never { border-color: var(--bad); }
+.role.never h3 { color: var(--bad); }
+
+/* pilot numbers */
+.pilot { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.stat .n { font-family: var(--display); font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13.5px; color: var(--muted); }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+@media (min-width: 1000px) { .pipe li:last-child { grid-column: span 2; } }
+@media (max-width: 999px) { .pipe, .sources, .roles, .pilot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pipe li:last-child { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .vs, .pipe, .sources, .roles { grid-template-columns: minmax(0, 1fr); } .pipe li:last-child { grid-column: auto; } }
+</style>
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">How we deliver your pages</p>
+    <h1>Pre-Delivery QA Process</h1>
+    <p class="lead read">Every page we build or update is checked against your checklist, the COB, the Trello card and the approved design before it reaches you for review. AI tools speed up the checking; our developers make every decision and approve every change.</p>
+    <div class="meta"><span><b>Applies to:</b> new pages, page updates and full-page audits</span><span><b>Platform:</b> Jekyll sites on Vercel</span><span><b>You receive:</b> a QA summary and ready-to-answer questions</span></div>
+  </header>
+
+  <section>
+    <div class="read">
+      <h2>The delivery pipeline</h2>
+      <p>Each page goes through the same steps. The highlighted step is the gate: nothing comes to you until it passes or every open point is listed for you.</p>
+    </div>
+    <ol class="pipe">
+      <li><h3>Collect the inputs</h3><p>COB, Trello card, Figma design, your checklist, and the content source (your documents or the current live site).</p><span class="who">Developer</span></li>
+      <li><h3>Confirm the scope</h3><p>Which page, which content source, what is in and out of scope. Anything unclear becomes a question, not a guess.</p><span class="who">Developer + AI</span></li>
+      <li><h3>Build or update</h3><p>Implemented to our coding, SEO and accessibility standards, in the Jekyll source files.</p><span class="who">Developer + AI</span></li>
+      <li class="gate"><h3>Verify</h3><p>Automated checklist run plus AI review: content, design, 10 screen widths, links, forms, SEO, accessibility, page speed.</p><span class="who">Automated + AI</span></li>
+      <li><h3>Fix and re-check</h3><p>Issues are fixed and checked again. A check that could not run is reported as not verified, never as passed.</p><span class="who">Developer + AI</span></li>
+      <li><h3>Developer review</h3><p>A developer reviews every change and the QA report before handover.</p><span class="who">Developer</span></li>
+      <li><h3>Your review</h3><p>You get the page link, a short QA summary, and any questions that need your decision.</p><span class="who">You</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="read">
+      <h2>One automated run, every time</h2>
+      <p>Every page goes through the same automated checklist before you see it. One run checks the page, compares it with your live site, measures speed, and produces a report for you, so nothing depends on someone remembering a step.</p>
+    </div>
+    <div class="pilot">
+      <div class="stat"><div class="n">90</div><div class="l">project rules checked automatically or flagged for review</div></div>
+      <div class="stat"><div class="n">69</div><div class="l">checklist points, each with a recorded status</div></div>
+      <div class="stat"><div class="n">10</div><div class="l">screen widths, from phone to large desktop</div></div>
+      <div class="stat"><div class="n">2</div><div class="l">PageSpeed tests per page (mobile and desktop)</div></div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Step</th><th>What happens</th><th>What you receive</th></tr></thead>
+        <tbody>
+          <tr><td>Checklist</td><td>Content, contact details, links, forms, SEO, accessibility, code standards and a production build</td><td class="how">Site QA report (PDF)</td></tr>
+          <tr><td>Live site comparison</td><td>The new page is compared with your current page, section by section</td><td class="how">Questions on anything missing or changed</td></tr>
+          <tr><td>Page speed</td><td>Google Lighthouse scores and Core Web Vitals, mobile and desktop</td><td class="how">Scores in the report</td></tr>
+          <tr><td>Status table</td><td>Every checklist point is marked pass, fixed, needs your input, or not applicable</td><td class="how">A clear verdict for each page</td></tr>
+          <tr><td>Legal review (law firms)</td><td>Statements of law and advertising wording checked against current state law</td><td class="how">Legal Content Audit (PDF) with proposed corrections</td></tr>
+          <tr><td>Your questions</td><td>Only the points that need your decision, with the exact text and a suggestion</td><td class="how">A short message with numbered questions</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note read"><b>Your wording stays yours.</b> The site keeps the approved design and live-site wording. When something looks wrong (a figure, a legal statement, a typo), we ask you and suggest a correction; we change it only after you approve.</p>
+  </section>
+
+  <section>
+    <div class="read">
+      <h2>What is checked on every page</h2>
+      <p>The checklist is split into sections so that project-wide rules, page-specific requirements and content are each checked on their own. Each check has an ID (for example <span class="code">L-03</span> or <span class="code">PS-01</span>) so results can be traced from report to fix.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Area</th><th>What we confirm</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>Project details</td><td>Phone, address, emails, attorneys and service areas match the COB; footer, menus and contact links are correct on every page.</td><td class="how">Automated + AI</td></tr>
+          <tr><td>Content</td><td>Content matches the approved source word for word; no placeholder text, cut-off text, misspelled place names or inconsistent figures (years, ratings, client counts).</td><td class="how">AI review</td></tr>
+          <tr><td>Live site content</td><td>On redesigns, every heading, paragraph, FAQ and PDF from the current live page is on the new page, or the difference is approved by you.</td><td class="how">Comparison tool</td></tr>
+          <tr><td>Design</td><td>Sections, spacing, type and colours match the Figma frame at desktop and mobile.</td><td class="how">Side by side</td></tr>
+          <tr><td>Responsive</td><td>No horizontal scrolling or overlapping text at 10 widths, from 375 to 2560 pixels; menus and accordions work by touch.</td><td class="how">Automated + manual</td></tr>
+          <tr><td>Functionality</td><td>Links, buttons, phone links, forms and scripts work; no browser errors.</td><td class="how">Automated crawl</td></tr>
+          <tr><td>SEO</td><td>Title tags, descriptions, headings, sitemap and redirects for renamed pages.</td><td class="how">Automated</td></tr>
+          <tr><td>Accessibility</td><td>WCAG 2.1 AA: colour contrast, alt text, labels, heading order, keyboard use.</td><td class="how">axe-core scan</td></tr>
+          <tr><td>Page speed</td><td>Google PageSpeed scores and Core Web Vitals (LCP, CLS) on mobile and desktop, recorded for each key page.</td><td class="how">PageSpeed / Lighthouse</td></tr>
+          <tr><td>Legal &amp; ethics (law firms)</td><td>Statements about penalties or procedures, and advertising wording ("expert", "best", results), are flagged with a source for your approval.</td><td class="how">Flag only</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="read">
+      <h2>How we compare against your live site</h2>
+      <p>On a redesign, the new page is compared section by section with the current live page. The comparison lists what is missing, what changed (with numbers highlighted) and what is new, and gives a coverage score. When a page has been renamed or cannot be found, we confirm the right source with you instead of guessing.</p>
+    </div>
+    <div class="sources">
+      <div class="src"><span class="rank">Source 1</span><h3>Your content</h3><p>Documents or text you send for the page always come first.</p></div>
+      <div class="src"><span class="rank">Source 2</span><h3>The live page</h3><p>Read directly from your current website when it allows it.</p></div>
+      <div class="src"><span class="rank">Source 3</span><h3>Web archive copy</h3><p>If the live site blocks automated access, we use the public Wayback Machine copy and show its date.</p></div>
+      <div class="src"><span class="rank">Source 4</span><h3>Saved page</h3><p>A developer opens the page in a normal browser and saves it for comparison.</p></div>
+    </div>
+    <p class="note read"><b>Security protections stay in place.</b> If your website's firewall blocks automated tools, we do not try to get around it. We use the archive copy or a page saved by hand, and the report says which source was used.</p>
+  </section>
+
+  <section>
+    <div class="read">
+      <h2>What our questions to you look like</h2>
+      <p>When something needs your decision, you receive a comment on the Figma frame or the Trello card with the exact details, a suggestion, and the current status on the dev site. Two examples:</p>
+    </div>
+    <div class="comments">
+      <article class="cm">
+        <div class="top"><span><b>Homepage › FAQ section</b> · accessibility · colour contrast</span><span>Posted on: Figma frame "Homepage"</span></div>
+        <div class="body">
+          <p>The inactive FAQ numbers are too light to read for some visitors. Accessibility rules (WCAG AA) need a contrast ratio of at least 4.5:1 for text this size. We suggest a slightly darker grey that looks almost the same and passes. Please confirm, or send another colour that passes.</p>
+          <div class="swatches">
+            <div class="sw"><span class="chip" style="color:#B8B8B8">01</span><span><b>Current</b> #B8B8B8 on white<br><span class="ratio fail">1.9 : 1 · fails</span></span></div>
+            <div class="sw"><span class="chip" style="color:#767676">01</span><span><b>Suggested</b> #767676 on white<br><span class="ratio pass">4.54 : 1 · passes</span></span></div>
+          </div>
+          <span class="status">Status on dev: not changed, waiting for approval</span>
+        </div>
+      </article>
+      <article class="cm">
+        <div class="top"><span><b>About page › Experience</b> · content · live site vs new site</span><span>Posted on: Trello card</span></div>
+        <div class="body">
+          <p>The new page text differs from the current live page. Which version is correct?</p>
+          <div class="vs">
+            <div><span class="lbl">Live site</span>"…has been helping clients since 1991, more than <b>35 years</b>…"</div>
+            <div><span class="lbl">New site</span>"…more than <b>37 years</b> of experience…"</div>
+          </div>
+          <span class="status">Status on dev: shows the live-site wording until you confirm</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="read">
+      <h2>Who does what</h2>
+      <p>AI tools support the development and QA work. Responsibility for the result stays with our developers.</p>
+    </div>
+    <div class="roles">
+      <div class="role"><h3>AI tools</h3><ul><li>Run the checklist on every page</li><li>Compare new pages with the live site</li><li>Find and fix code, link, layout and accessibility issues</li><li>Draft clear questions with exact details</li></ul></div>
+      <div class="role"><h3>Our developers</h3><ul><li>Set the scope and content source for each page</li><li>Review and approve every change</li><li>Check design and responsive behaviour</li><li>Own the final quality of each delivery</li></ul></div>
+      <div class="role"><h3>You</h3><ul><li>Approve content, legal wording and design changes</li><li>Answer the open questions in the QA summary</li><li>Give final sign-off before launch</li></ul></div>
+      <div class="role never"><h3>AI never</h3><ul><li>Writes or changes legal content</li><li>Invents results, ratings, figures or testimonials</li><li>Guesses when a requirement is unclear</li><li>Reports a check as passed when it did not run</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="read">
+      <h2>From our pilot run</h2>
+      <p>We tested the process on one homepage and one migrated inner page of an attorney website currently in development, before any client review:</p>
+    </div>
+    <div class="pilot">
+      <div class="stat"><div class="n">5</div><div class="l">issues fixed and re-checked before handover</div></div>
+      <div class="stat"><div class="n">10</div><div class="l">decisions turned into clear questions for the client</div></div>
+      <div class="stat"><div class="n">96%</div><div class="l">of live-page content found on the migrated page; the gap was flagged</div></div>
+      <div class="stat"><div class="n">0</div><div class="l">checks reported as passed without running</div></div>
+    </div>
+  </section>
+
+  <footer class="read">
+    <p>Questions about this process? Reply on the project's Trello card and the developer on your project will answer.</p>
+  </footer>
+</div>
+</body>
+</html>

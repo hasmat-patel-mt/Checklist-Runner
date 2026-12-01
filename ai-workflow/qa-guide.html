@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jekyll QA Tester Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky section rail (desktop) + single reading column; mirrors the developer guide with a teal accent */
+:root {
+  --bg: #f3f7f6;
+  --surface: #ffffff;
+  --ink: #16231f;
+  --muted: #56655f;
+  --line: #d6e1dd;
+  --accent: #0f766e;
+  --accent-soft: #e0f2ef;
+  --ok: #1d7a4d;
+  --ok-soft: #e3f4ea;
+  --warn: #9a5b00;
+  --warn-soft: #fcf2df;
+  --bad: #b3261e;
+  --bad-soft: #fbe7e5;
+  --code-bg: #0f1a18;
+  --code-fg: #dcebe7;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1513; --surface: #15201d; --ink: #e3ece9; --muted: #98aaa4; --line: #26352f;
+    --accent: #4fd1c0; --accent-soft: #143430; --ok: #5fd39a; --ok-soft: #15301f; --warn: #f0b45a; --warn-soft: #33270f;
+    --bad: #ff8f86; --bad-soft: #3a1a18; --code-bg: #0a100e; --code-fg: #dcebe7;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1513; --surface: #15201d; --ink: #e3ece9; --muted: #98aaa4; --line: #26352f;
+  --accent: #4fd1c0; --accent-soft: #143430; --ok: #5fd39a; --ok-soft: #15301f; --warn: #f0b45a; --warn-soft: #33270f;
+  --bad: #ff8f86; --bad-soft: #3a1a18; --code-bg: #0a100e; --code-fg: #dcebe7;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.shell { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+nav.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; padding-top: 40px; }
+nav.rail p { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
+nav.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.rail a { display: flex; gap: 10px; padding: 6px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
+nav.rail a:hover, nav.rail a:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+nav.rail a span { font-family: var(--mono); color: var(--muted); font-size: 12.5px; min-width: 18px; }
+main { min-width: 0; }
+h1, h2, h3 { line-height: 1.25; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 700; display: flex; align-items: baseline; gap: 12px; }
+h2 .n { font-family: var(--mono); font-size: 0.85rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 5px; }
+h3 { font-size: 1.02rem; font-weight: 600; }
+p { margin: 0; }
+.read { max-width: 720px; }
+header { padding-block: 40px 28px; border-bottom: 1px solid var(--line); }
+.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.lead { font-size: 1.1rem; color: var(--muted); margin-top: 12px; }
+.golden { margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 1100px) { .golden { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .golden { grid-template-columns: minmax(0, 1fr); } }
+.golden div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+.golden b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+section { padding-block: 40px 4px; scroll-margin-top: 16px; }
+section > .read > p { margin-top: 10px; }
+.code { font-family: var(--mono); font-size: 0.86em; background: var(--accent-soft); color: var(--accent); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+
+/* role strip */
+.handoff { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.handoff div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 14px; min-width: 0; }
+.handoff div.me { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.handoff .who { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); display: block; margin-bottom: 4px; }
+@media (max-width: 640px) { .handoff { grid-template-columns: minmax(0, 1fr); } }
+
+/* steps */
+.steps { display: grid; gap: 12px; margin-top: 18px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 14px; }
+.step .num { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-family: var(--mono); font-weight: 600; font-size: 14px; }
+.step ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14.5px; }
+.step .out { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+.step .out b { color: var(--ink); font-weight: 600; }
+
+/* code */
+.cmd { position: relative; margin-top: 10px; }
+.cmd pre { margin: 0; background: var(--code-bg); color: var(--code-fg); border-radius: 8px; padding: 14px 16px; padding-right: 76px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+.cmd .lbl { font-family: var(--mono); font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; display: block; }
+.copy { position: absolute; top: 26px; right: 8px; font-family: var(--mono); font-size: 12px; background: #263a35; color: #e6f1ee; border: 0; border-radius: 5px; padding: 5px 10px; cursor: pointer; }
+.copy:hover, .copy:focus-visible { background: #355049; outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* tables */
+.tablewrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+th, td { text-align: left; padding: 10px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.rid { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+td.tick { font-family: var(--mono); text-align: center; color: var(--accent); }
+
+/* severity */
+.pill { display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+.s-crit { background: var(--bad); color: #fff; }
+.s-high { background: var(--bad-soft); color: var(--bad); }
+.s-med { background: var(--warn-soft); color: var(--warn); }
+.s-low { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.v-pass { background: var(--ok-soft); color: var(--ok); }
+.v-ask { background: var(--warn-soft); color: var(--warn); }
+.v-back { background: var(--bad-soft); color: var(--bad); }
+
+/* verdict cards */
+.verdicts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.verdict { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.verdict ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 5px; font-size: 14.5px; }
+.verdict.pass { border-top: 3px solid var(--ok); }
+.verdict.ask { border-top: 3px solid var(--warn); }
+.verdict.back { border-top: 3px solid var(--bad); }
+@media (max-width: 760px) { .verdicts { grid-template-columns: minmax(0, 1fr); } }
+
+.callout { margin-top: 14px; padding: 13px 16px; border-radius: 8px; background: var(--warn-soft); font-size: 14.5px; }
+.callout b { color: var(--warn); }
+
+/* sign-off list */
+.final { margin-top: 16px; display: grid; gap: 14px; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 16px; }
+.group h3 { font-size: 14px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+.group label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; cursor: pointer; }
+.group label:last-child { border-bottom: 0; }
+.group input { width: 17px; height: 17px; margin-top: 3px; accent-color: var(--ok); }
+.group input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.bar { flex: 1 1 220px; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.25s; }
+#count { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+#reset { font-family: var(--mono); font-size: 12.5px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+#reset:hover, #reset:focus-visible { color: var(--ink); border-color: var(--muted); outline: none; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  nav.rail { position: static; padding-top: 20px; }
+  nav.rail ol { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+</style>
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#role"><span>0</span>Your role</a></li>
+      <li><a href="#intake"><span>1</span>Check the handover</a></li>
+      <li><a href="#gate"><span>2</span>Run the gate</a></li>
+      <li><a href="#manual"><span>3</span>Manual tests</a></li>
+      <li><a href="#matrix"><span>4</span>Devices &amp; widths</a></li>
+      <li><a href="#content"><span>5</span>Content read</a></li>
+      <li><a href="#speed"><span>6</span>Speed &amp; a11y</a></li>
+      <li><a href="#bugs"><span>7</span>Log bugs</a></li>
+      <li><a href="#verdict"><span>8</span>Verdict</a></li>
+      <li><a href="#signoff"><span>9</span>Sign-off</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header>
+      <p class="kicker">QA guide · Jekyll projects</p>
+      <h1>QA review: the last check before the client sees it</h1>
+      <p class="lead read">The developer builds and self-checks the page. You check it again, independently, on the Vercel link: confirm their report is complete, run the tests the tools can't, and decide whether the page goes to the client or back to the developer.</p>
+      <div class="golden">
+        <div><b>Test the Vercel link</b>Not the developer's local site. That's what the client will open.</div>
+        <div><b>Trust, but sample</b>Re-test a few of the developer's PASS rows on every page.</div>
+        <div><b>Bugs go to the developer</b>Only decisions go to the client, never our bugs.</div>
+        <div><b>Not run ≠ passed</b>If you couldn't test it, mark it NOT VERIFIED with the reason.</div>
+      </div>
+    </header>
+
+    <section id="role">
+      <div class="read">
+        <h2><span class="n">0</span>Where QA fits</h2>
+        <p>A page reaches you only after the developer has finished their own checklist. You're the gate between "built" and "sent to the client".</p>
+      </div>
+      <div class="handoff">
+        <div><span class="who">Developer</span>Builds the page, runs the checklist runner and the live comparison, fixes issues, fills in the status table in <span class="code">_ai-workflow/qa-report.md</span>.</div>
+        <div class="me"><span class="who">QA (you)</span>Checks the report, re-runs the gate on Vercel, does the manual and device tests, logs bugs, gives the verdict.</div>
+        <div><span class="who">Client</span>Receives the page, the QA summary and only the questions that need their decision.</div>
+      </div>
+    </section>
+
+    <section id="intake">
+      <div class="read">
+        <h2><span class="n">1</span>Check the handover first</h2>
+        <p>Don't start testing an incomplete handover. Send it back straight away; it saves both of you time.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><h3>The developer's report is complete</h3>
+          <ul>
+            <li><span class="code">_ai-workflow/qa-report.md</span> exists for the page and has the <b>full checklist status table</b> (started from the runner's <span class="code">checklist-status.md</span>): every row has PASS, FIXED, ASK, N/A or NOT VERIFIED. No TO DO or CHECK rows left.</li>
+            <li><b>No FAIL rows</b> and <b>no blank rows</b>.</li>
+            <li>Each NOT VERIFIED row has a reason and an owner.</li>
+            <li>Each ASK row has a written client comment with exact details.</li>
+          </ul></div>
+        <div class="step"><span class="num">2</span><h3>You have the inputs</h3>
+          <ul>
+            <li><span class="code">project-brief.md</span>: Vercel and Live links, Figma frame for the page, COB details.</li>
+            <li>The Trello card items for this page.</li>
+            <li>The latest runner report and, for redesigns, the live comparison.</li>
+          </ul></div>
+        <div class="step"><span class="num">3</span><h3>The page is deployed</h3>
+          <ul><li>The changes are pushed and the Vercel link shows them. If the Vercel page doesn't show the change, stop: there's nothing to test yet.</li></ul>
+          <p class="out"><b>Send back if:</b> report missing, blank or FAIL rows, ASK without a comment, or the change isn't on Vercel.</p></div>
+      </div>
+    </section>
+
+    <section id="gate">
+      <div class="read">
+        <h2><span class="n">2</span>Run the gate on the Vercel link</h2>
+        <p>Run the tools yourself; don't rely only on the developer's run. Results can change after a deploy.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><h3>Checklist runner</h3>
+          <ul>
+            <li>Double-click <span class="code">checklist-runner\Start Checklist.bat</span>.</li>
+            <li>Check the Local, Vercel and Live links, choose <b>Check on: Vercel</b>, enter the page path.</li>
+            <li>Tick <b>Compare content with the live site</b> and <b>Redesign project</b> on redesigns.</li>
+          </ul>
+          <div class="cmd"><span class="lbl">Or from the command line</span><pre>node "C:\AI Learning\checklist\checklist-runner\run.js" --url https://project.vercel.app/about/ --redesign --live https://www.oldsite.com/</pre><button class="copy" type="button">Copy</button></div></div>
+        <div class="step"><span class="num">2</span><h3>Compare with the developer's run</h3>
+          <ul>
+            <li>Open <b>Open checklist status</b> from your run and compare it with the developer's table: any row that is FAIL in your run but PASS or FIXED in theirs is a bug.</li>
+            <li>Any <b>Must fix</b> item that isn't explained in their report is a bug.</li>
+            <li>A new problem that wasn't in their run usually means the deploy differs from their local site, or a shared include changed. Log it.</li>
+          </ul></div>
+        <div class="step"><span class="num">3</span><h3>Spot-check their PASS rows</h3>
+          <ul><li>Pick at least <b>5 PASS rows</b> per page, always including: phone/COB details, heading order, one image (lazy load + alt), the form, and one responsive width. If any of them is wrong, re-test every row in that section.</li></ul></div>
+      </div>
+    </section>
+
+    <section id="manual">
+      <div class="read">
+        <h2><span class="n">3</span>Manual tests the tools can't do</h2>
+        <p>These are the checks that catch what clients notice first. Do every one that applies to the page.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Test</th><th>How</th><th>Pass when</th><th>ID</th></tr></thead>
+          <tbody>
+            <tr><td>Contact form</td><td>Submit with test data to the <b>test inbox</b> (never the client's real inbox unless the lead says so). Try it without the phone field.</td><td>Blocked without phone; thank-you page opens; email arrives with clean field names</td><td class="rid">FRM-01/02/03</td></tr>
+            <tr><td>Disclaimer checkbox (legal)</td><td>Click the disclaimer link next to the checkbox.</td><td>Opens <span class="code">/disclaimer/</span>; form can't submit unticked</td><td class="rid">FRM-06</td></tr>
+            <tr><td>Phone links</td><td>Tap every phone number on a real phone.</td><td>Dialer opens with the COB number; fax isn't tappable</td><td class="rid">CON-01/02</td></tr>
+            <tr><td>Navigation</td><td>Open every dropdown by mouse and by tap; open the mobile menu; compare it with the sidebar.</td><td>All work; mobile menu = sidebar pages</td><td class="rid">NAV-01/02</td></tr>
+            <tr><td>Buttons &amp; CTAs</td><td>Click every designed button.</td><td>Right page, no 404; no CTA on utility pages</td><td class="rid">NAV-04, FRM-04</td></tr>
+            <tr><td>Interactive parts</td><td>Accordions, sliders, tabs, load-more, blog search.</td><td>Work by mouse, tap and keyboard; load-more adds items once</td><td class="rid">F-06, CFG-10</td></tr>
+            <tr><td>Redirects</td><td>Open 3–5 old URLs from the page map.</td><td>301 to the right new page</td><td class="rid">HTML-07</td></tr>
+            <tr><td>Videos</td><td>Watch each video on the page.</td><td>Any phone number spoken or shown matches the COB</td><td class="rid">CON-05</td></tr>
+            <tr><td>Theme colour</td><td>Open the site on Android Chrome and iPhone Safari.</td><td>Browser bar shows the brand colour</td><td class="rid">RES-03</td></tr>
+            <tr><td>404 page</td><td>Open <span class="code">/this-does-not-exist/</span>.</td><td>Styled 404 page, no form or CTA</td><td class="rid">FRM-04/05</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="matrix">
+      <div class="read">
+        <h2><span class="n">4</span>Devices, browsers and widths</h2>
+        <p>Use real devices where marked; BrowserStack for the rest. At each width, look for sideways scroll, overlapping or cut-off text, stretched images and tap targets that are too small.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Width / device</th><th>Chrome</th><th>Safari</th><th>Firefox</th><th>Edge</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>2560 · 1920</td><td class="tick">✓</td><td class="tick">✓</td><td class="tick">✓</td><td class="tick">✓</td><td>Large desktop; check max-width containers</td></tr>
+            <tr><td>1690 · 1440 · 1366 · 1280</td><td class="tick">✓</td><td class="tick">✓</td><td class="tick">✓</td><td class="tick">✓</td><td>Laptops; most client screens</td></tr>
+            <tr><td>1024 · 991 (iPad)</td><td class="tick">✓</td><td class="tick">✓ real iPad</td><td>—</td><td>—</td><td>Layout stacks at 991</td></tr>
+            <tr><td>768 (tablet portrait)</td><td class="tick">✓</td><td class="tick">✓</td><td>—</td><td>—</td><td>Menu switch, sidebar position</td></tr>
+            <tr><td>375 (phone)</td><td class="tick">✓ real Android</td><td class="tick">✓ real iPhone</td><td>—</td><td>—</td><td>Tap every link; forms with the on-screen keyboard</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="callout read"><b>Compare with the design:</b> at 1920 and 375, hold the page next to the Figma frame. Spacing, font sizes, colours and image crops should match. Differences the designer approved should be noted in the report.</p>
+    </section>
+
+    <section id="content">
+      <div class="read">
+        <h2><span class="n">5</span>Content read-through</h2>
+        <p>Read the page as the client would. The tools catch missing text; you catch text that's there but wrong.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><h3>Against the source</h3>
+          <ul>
+            <li>Open the live comparison. On migrated pages, coverage should be close to 100%; every Missing or Changed item must be fixed or have a client comment.</li>
+            <li>If the client sent new content, compare with that document instead.</li>
+          </ul></div>
+        <div class="step"><span class="num">2</span><h3>Against the COB and other pages</h3>
+          <ul>
+            <li>Firm name, attorneys and their number, phone, email, address, counties served.</li>
+            <li>Years of experience, ratings (AV vs BV), client counts: the same on every page.</li>
+            <li>Place names spelled correctly; the right state (e.g. Indiana County, PA is not the State of Indiana).</li>
+          </ul></div>
+        <div class="step"><span class="num">3</span><h3>Leftovers and wording (law firms)</h3>
+          <ul>
+            <li>No other firm's name, <span class="code">XX</span> placeholders, lorem ipsum or testimonials cut off with <span class="code">[...]</span>.</li>
+            <li>"Best", "top", "expert", "specialist", results and guarantees: check the developer flagged them. QA doesn't rewrite legal wording either.</li>
+            <li>Testimonials: not repeated, each with a name or initials, results disclaimer nearby if they describe outcomes.</li>
+          </ul></div>
+      </div>
+    </section>
+
+    <section id="speed">
+      <div class="read">
+        <h2><span class="n">6</span>Page speed &amp; accessibility</h2>
+        <p>In the runner, tick <b>PageSpeed report</b> with <b>Check on: Vercel</b> (full site = homepage + one page per layout), then click <b>Open PageSpeed report</b>. It shows mobile and desktop scores against the targets below, the change since the last run, and what to fix. "Page is blocked from indexing" is already ignored. Without a Google API key it uses Lighthouse on this PC, where mobile scores move with PC load: if only mobile TBT fails, run it again before logging a bug.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Metric</th><th>Target</th><th>If it's below target</th></tr></thead>
+          <tbody>
+            <tr><td>Performance</td><td>≥ 80 mobile · ≥ 90 desktop</td><td>Log a bug with the top 3 PageSpeed suggestions</td></tr>
+            <tr><td>Accessibility · Best Practices · SEO</td><td>≥ 95</td><td>Log each listed error</td></tr>
+            <tr><td>LCP</td><td>≤ 2.5 s</td><td>Check the hero image: not lazy, webp, under 200 KB</td></tr>
+            <tr><td>CLS</td><td>≤ 0.1</td><td>Look for images without width/height, late fonts</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="num">✓</span><h3>Quick manual accessibility pass</h3>
+          <ul>
+            <li><b>Keyboard:</b> Tab through the page. Every link, button and form field can be reached, and the focus outline is visible.</li>
+            <li><b>Zoom:</b> 200% browser zoom. Nothing overlaps or disappears.</li>
+            <li><b>Screen reader</b> (NVDA, a few minutes): headings read in order, buttons say what they do, images have sensible descriptions.</li>
+          </ul></div>
+      </div>
+      <div class="cmd"><span class="lbl">Record in the report</span><pre>| Page        | Mobile Perf | Desktop Perf | A11y | BP  | SEO | LCP (mobile) | CLS  |
+|-------------|-------------|--------------|------|-----|-----|--------------|------|
+| /           | 84          | 97           | 100  | 100 | 100 | 2.1 s        | 0.02 |
+| /about/     |             |              |      |     |     |              |      |</pre><button class="copy" type="button">Copy</button></div>
+    </section>
+
+    <section id="bugs">
+      <div class="read">
+        <h2><span class="n">7</span>Log bugs the same way every time</h2>
+        <p>One bug per problem, written so the developer can reproduce it without asking you. Post it on the Trello card's QA checklist (internal), not as a client comment.</p>
+      </div>
+      <div class="cmd"><span class="lbl">Bug template</span><pre>QA-03 · HIGH · /about/
+Where:    https://project.vercel.app/about/ · iPhone 13, Safari · 375px
+Steps:    1. Open the page  2. Tap the menu  3. Tap "Practice Areas"
+Expected: Dropdown opens with all practice area pages
+Actual:   Nothing happens; the page scrolls to the top
+Rule:     NAV-01
+Proof:    screenshot / screen recording attached</pre><button class="copy" type="button">Copy</button></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Severity</th><th>Means</th><th>Examples from real client reports</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill s-crit">CRITICAL</span></td><td>Wrong business info, broken lead path, or legally risky content live on the page</td><td>Wrong phone number; form doesn't send; another firm's name; wrong-state law</td></tr>
+            <tr><td><span class="pill s-high">HIGH</span></td><td>Visible to most visitors or breaks a project rule the client checks</td><td>CTA on utility pages; broken map link; page missing from the mobile menu; truncated testimonial</td></tr>
+            <tr><td><span class="pill s-med">MEDIUM</span></td><td>Noticeable in some cases or on some devices</td><td>Contrast failure on inactive FAQ items; heading order skip; images not lazy loaded</td></tr>
+            <tr><td><span class="pill s-low">LOW</span></td><td>Polish or code tidiness the visitor won't notice</td><td>Unused JS file; title tag 2 characters too long; SCSS comment style</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="callout read"><b>Re-testing fixes:</b> re-test the bug itself, then one other page that uses the same include, layout or stylesheet. Close the bug only when both pass.</p>
+    </section>
+
+    <section id="verdict">
+      <div class="read">
+        <h2><span class="n">8</span>Give the verdict</h2>
+        <p>Every page ends with one of three verdicts, written at the top of the QA report and on the Trello card.</p>
+      </div>
+      <div class="verdicts">
+        <div class="verdict pass"><h3><span class="pill v-pass">READY FOR REVIEW</span></h3><ul><li>No open CRITICAL or HIGH bugs</li><li>All status rows filled, no FAIL</li><li>Manual tests and device matrix done</li><li>PageSpeed recorded</li></ul></div>
+        <div class="verdict ask"><h3><span class="pill v-ask">READY, WITH QUESTIONS</span></h3><ul><li>Same as Ready, plus open client decisions</li><li>Each question posted as a client comment with exact details</li><li>Page is correct as it stands until the client answers</li></ul></div>
+        <div class="verdict back"><h3><span class="pill v-back">SEND BACK</span></h3><ul><li>Any CRITICAL or HIGH bug open</li><li>Incomplete handover (report missing, blank or FAIL rows)</li><li>A check you couldn't run that blocks the release</li></ul></div>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Goes to the client</th><th>Stays internal</th></tr></thead>
+          <tbody>
+            <tr><td>Page link + short QA summary + the <b>Site QA PDF</b> from your final run (and the <b>Legal content audit PDF</b> for law firms), after review</td><td>Bug list and severities</td></tr>
+            <tr><td>Questions that need their decision, as Figma/Trello comments with exact details</td><td>Runner reports, fix prompts, file paths, rule IDs</td></tr>
+            <tr><td>Legal/ethics flags with the source and suggested wording, for their approval</td><td>Full live-comparison report (only its resulting comments go out)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="signoff">
+      <div class="read">
+        <h2><span class="n">9</span>QA sign-off checklist</h2>
+        <p>Tick these off for the page. Ticks are saved in this browser only.</p>
+      </div>
+      <div class="progress"><div class="bar"><i id="barfill"></i></div><span id="count">0 / 0</span><button id="reset" type="button">Clear ticks</button></div>
+      <div class="final" id="final-list">
+        <div class="group"><h3>Handover</h3>
+          <label><input type="checkbox" id="h1"><span>Developer's report complete: no blank or FAIL rows, every ASK has a comment</span></label>
+          <label><input type="checkbox" id="h2"><span>Changes are live on the Vercel link</span></label>
+        </div>
+        <div class="group"><h3>Gate</h3>
+          <label><input type="checkbox" id="g1"><span>Runner re-run on Vercel; every Must fix is fixed or explained</span></label>
+          <label><input type="checkbox" id="g2"><span>Live comparison reviewed (redesigns)</span></label>
+          <label><input type="checkbox" id="g3"><span>At least 5 of the developer's PASS rows re-tested</span></label>
+        </div>
+        <div class="group"><h3>Manual &amp; devices</h3>
+          <label><input type="checkbox" id="m1"><span>Form submitted to the test inbox; email looks right</span></label>
+          <label><input type="checkbox" id="m2"><span>Phone links tapped on a real phone</span></label>
+          <label><input type="checkbox" id="m3"><span>Menus, dropdowns, accordions and buttons work by mouse, tap and keyboard</span></label>
+          <label><input type="checkbox" id="m4"><span>Device and width matrix done; matches Figma at 1920 and 375</span></label>
+          <label><input type="checkbox" id="m5"><span>Videos watched for phone numbers</span></label>
+        </div>
+        <div class="group"><h3>Content, speed &amp; access</h3>
+          <label><input type="checkbox" id="c1"><span>Content read against the source and the COB; figures consistent across pages</span></label>
+          <label><input type="checkbox" id="c2"><span>PageSpeed recorded for mobile and desktop</span></label>
+          <label><input type="checkbox" id="c3"><span>Keyboard, 200% zoom and quick screen reader pass done</span></label>
+        </div>
+        <div class="group"><h3>Verdict</h3>
+          <label><input type="checkbox" id="v1"><span>Bugs logged with severity, steps and proof; fixed bugs re-tested</span></label>
+          <label><input type="checkbox" id="v2"><span>Verdict written on the report and the Trello card</span></label>
+          <label><input type="checkbox" id="v3"><span>Client summary and questions reviewed before they're sent</span></label>
+        </div>
+      </div>
+      <footer>Workflow files: <span class="code">C:\AI Learning\checklist\ai-workflow\</span> · Runner: <span class="code">C:\AI Learning\checklist\checklist-runner\</span>. When a client reports something QA missed, add it to <span class="code">checklist.md</span> and to this guide's manual tests.</footer>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentElement.querySelector('pre');
+      var text = pre.innerText;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+      var fallback = function () {
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = 'Press Ctrl+C';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 2000);
+      };
+      try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+    });
+  });
+
+  var KEY = 'jekyll-qa-signoff';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#final-list input[type=checkbox]'));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  function update() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    document.getElementById('count').textContent = n + ' / ' + boxes.length + ' done';
+    document.getElementById('barfill').style.width = (boxes.length ? (n / boxes.length) * 100 : 0) + '%';
+  }
+  boxes.forEach(function (b) {
+    if (saved[b.id]) b.checked = true;
+    b.addEventListener('change', function () {
+      saved[b.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      update();
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    boxes.forEach(function (b) { b.checked = false; });
+    saved = {};
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>

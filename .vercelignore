@@ -1,0 +1,17 @@
+# Never upload client documents or reports
+COB/
+audit/
+checklist-runner/reports/
+**/*.pdf
+**/*.docx
+
+# PC-only installs and tools
+checklist-runner/node_modules/
+node_modules/
+checklist-runner/Start Checklist.*
+checklist-runner/start-checklist.sh
+
+# Working notes and pages that are not part of the tool
+ai-workflow/*.html
+ai-workflow/client-communication.md
+.claude/

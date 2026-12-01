@@ -1,0 +1,16 @@
+{
+  "name": "mhcc-checklist-runner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Checks a page or the full site against PROJECT-STANDARDS.md and writes a report and a fix prompt.",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node run.js"
+  },
+  "dependencies": {
+    "axe-core": "^4.14.1",
+    "lighthouse": "12.8.2",
+    "pdfjs-dist": "^4.10.38",
+    "playwright-core": "^1.56.0"
+  }
+}

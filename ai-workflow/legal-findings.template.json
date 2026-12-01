@@ -1,0 +1,57 @@
+{
+  "_howto": "The AI agent writes this file during the legal review (skill.md SK-12) as <project>/_ai-workflow/legal-findings.json, then runs: node \"C:/AI Learning/checklist/checklist-runner/pdf-report.js\" --legal <project>/_ai-workflow/legal-findings.json. Remove every _howto / _note key and all example values. Never invent a finding: each one needs the exact quote, its file:line, and a real source.",
+  "firm": "Exact firm name from the COB",
+  "repo": "https://github.com/<org>/<repo> (or the local project folder)",
+  "states": [
+    "Pennsylvania"
+  ],
+  "sources": [
+    "Pennsylvania Consolidated Statutes (Titles 18, 75)",
+    "Pa. RPC 7.1–7.3",
+    "Client Onboarding (COB)"
+  ],
+  "date": "2026-12-01",
+  "reviewedBy": "Developer name (AI-assisted review)",
+  "verdict": "NEEDS FIXES",
+  "_note_verdict": "NEEDS FIXES (any HIGH finding) · NEEDS REVIEW (only MEDIUM/LOW) · INCOMPLETE (rule text could not be fetched) · NO ISSUES FOUND",
+  "verdictNote": "One or two sentences: what was checked, against which law, and anything that could not be verified.",
+  "findings": [
+    {
+      "id": "L-01",
+      "bucket": "legal",
+      "_note_bucket": "legal = statute/penalty/procedure is wrong · ethical = advertising rules (superlatives, specialist, results, testimonials, firm size) · factual = wrong name, place, number, internal contradiction",
+      "severity": "HIGH",
+      "_note_severity": "HIGH = wrong law or a false fact on an indexed page · MEDIUM = ethics wording or a likely error · LOW = wording or consistency",
+      "locations": [
+        "_blogposts/example-post.md:24",
+        "_practice-areas/example.md:31"
+      ],
+      "quote": "The exact sentence from the page, word for word.",
+      "why": "What is wrong and what the current law says, in plain words.",
+      "sources": [
+        {
+          "title": "18 Pa.C.S. § 1104",
+          "url": "https://www.legis.state.pa.us/"
+        }
+      ],
+      "fix": "Suggested correction for the firm to approve. The agent does not change legal wording itself."
+    }
+  ],
+  "unverified": [
+    "Claims that could not be checked, with file:line and why (e.g. statute text could not be fetched)."
+  ],
+  "questions": [
+    "Questions for the client, one per line, with the location they relate to."
+  ],
+  "_note_changes": "Optional: corrections already made on the dev site, from the change list (ref, file, line, before, after, source). Printed as \"Changes made on the new site (pending firm approval)\".",
+  "changes": [
+    {
+      "ref": "L-02",
+      "file": "_blogposts/example.md",
+      "line": 22,
+      "before": "old wrong sentence",
+      "after": "corrected sentence",
+      "source": "18 Pa.C.S. § 1104"
+    }
+  ]
+}

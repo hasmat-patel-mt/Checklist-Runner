@@ -1,0 +1,14 @@
+{
+  "name": "jekyll-qa-checklist-hosted",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hosted (Vercel) version of the checklist runner. The full PC version lives in checklist-runner/.",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "158.0.0",
+    "axe-core": "^4.14.1",
+    "playwright-core": "1.65.1"
+  }
+}

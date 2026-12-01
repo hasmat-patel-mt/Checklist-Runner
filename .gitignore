@@ -1,0 +1,16 @@
+﻿# Client documents and reports: never upload
+COB/
+audit/
+checklist-runner/reports/
+*.pdf
+*.docx
+
+# Installs and local settings
+node_modules/
+checklist-runner/node_modules/
+.vercel/
+.env*
+
+# System files
+Thumbs.db
+.DS_Store

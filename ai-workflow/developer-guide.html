@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jekyll QA Developer Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky step rail on the left (desktop), single reading column; stacks on mobile */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #18212d;
+  --muted: #5a6577;
+  --line: #dbe1e9;
+  --accent: #2456c9;
+  --accent-soft: #e6edfb;
+  --ok: #1d7a4d;
+  --ok-soft: #e3f4ea;
+  --warn: #9a5b00;
+  --warn-soft: #fcf2df;
+  --bad: #b3261e;
+  --bad-soft: #fbe7e5;
+  --code-bg: #101826;
+  --code-fg: #dfe7f3;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141c; --surface: #161e2a; --ink: #e4e9f1; --muted: #9ba7b9; --line: #283345;
+    --accent: #7ea6ff; --accent-soft: #1b2a48; --ok: #5fd39a; --ok-soft: #15301f; --warn: #f0b45a; --warn-soft: #33270f;
+    --bad: #ff8f86; --bad-soft: #3a1a18; --code-bg: #0a0f17; --code-fg: #dfe7f3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141c; --surface: #161e2a; --ink: #e4e9f1; --muted: #9ba7b9; --line: #283345;
+  --accent: #7ea6ff; --accent-soft: #1b2a48; --ok: #5fd39a; --ok-soft: #15301f; --warn: #f0b45a; --warn-soft: #33270f;
+  --bad: #ff8f86; --bad-soft: #3a1a18; --code-bg: #0a0f17; --code-fg: #dfe7f3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.shell { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+nav.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; padding-top: 40px; }
+nav.rail p { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
+nav.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.rail a { display: flex; gap: 10px; padding: 6px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
+nav.rail a:hover, nav.rail a:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+nav.rail a span { font-family: var(--mono); color: var(--muted); font-size: 12.5px; min-width: 18px; }
+main { min-width: 0; }
+h1, h2, h3 { line-height: 1.25; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 700; display: flex; align-items: baseline; gap: 12px; }
+h2 .n { font-family: var(--mono); font-size: 0.85rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 5px; }
+h3 { font-size: 1.02rem; font-weight: 600; }
+p { margin: 0; }
+.read { max-width: 720px; }
+header { padding-block: 40px 28px; border-bottom: 1px solid var(--line); }
+.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.lead { font-size: 1.1rem; color: var(--muted); margin-top: 12px; }
+.golden { margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 1100px) { .golden { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .golden { grid-template-columns: minmax(0, 1fr); } }
+.golden div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+.golden b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+section { padding-block: 40px 4px; scroll-margin-top: 16px; }
+section > .read > p { margin-top: 10px; }
+.code { font-family: var(--mono); font-size: 0.86em; background: var(--accent-soft); color: var(--accent); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+
+/* flow strip */
+.flow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; align-items: center; }
+.flow span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13.5px; font-weight: 500; }
+.flow span.gate { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.flow i { color: var(--muted); font-style: normal; }
+
+/* step cards */
+.steps { display: grid; gap: 12px; margin-top: 18px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 14px; }
+.step .num { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-family: var(--mono); font-weight: 600; font-size: 14px; }
+.step ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14.5px; }
+.step .out { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+.step .out b { color: var(--ink); font-weight: 600; }
+
+/* commands */
+.cmd { position: relative; margin-top: 10px; }
+.cmd pre { margin: 0; background: var(--code-bg); color: var(--code-fg); border-radius: 8px; padding: 14px 16px; padding-right: 76px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+.cmd .lbl { font-family: var(--mono); font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; display: block; }
+.copy { position: absolute; top: 26px; right: 8px; font-family: var(--mono); font-size: 12px; background: #2a3648; color: #e8eef7; border: 0; border-radius: 5px; padding: 5px 10px; cursor: pointer; }
+.copy:hover, .copy:focus-visible { background: #3a4a62; outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* tables */
+.tablewrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+th, td { text-align: left; padding: 10px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.rid { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+
+/* status pills */
+.pill { display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+.p-pass { background: var(--ok-soft); color: var(--ok); }
+.p-fixed { background: var(--ok-soft); color: var(--ok); }
+.p-fail { background: var(--bad-soft); color: var(--bad); }
+.p-ask { background: var(--warn-soft); color: var(--warn); }
+.p-na { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.p-nv { background: var(--bad-soft); color: var(--bad); border: 1px dashed var(--bad); }
+
+/* fix vs ask */
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.box h3 { display: flex; gap: 8px; align-items: center; }
+.box ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 5px; font-size: 14.5px; }
+.box.fix { border-top: 3px solid var(--ok); }
+.box.ask { border-top: 3px solid var(--warn); }
+.box.never { border-top: 3px solid var(--bad); }
+
+/* source ladder */
+.ladder { display: grid; gap: 8px; margin-top: 14px; }
+.rung { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 14.5px; }
+.rung b.k { font-family: var(--mono); color: var(--accent); font-size: 14px; }
+.callout { margin-top: 14px; padding: 13px 16px; border-radius: 8px; background: var(--warn-soft); font-size: 14.5px; }
+.callout b { color: var(--warn); }
+
+/* sample comment */
+.comment { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 16px; font-size: 14.5px; display: grid; gap: 8px; }
+.comment .meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* final checklist */
+.final { margin-top: 16px; display: grid; gap: 14px; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 16px; }
+.group h3 { font-size: 14px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+.group label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; cursor: pointer; }
+.group label:last-child { border-bottom: 0; }
+.group input { width: 17px; height: 17px; margin-top: 3px; accent-color: var(--ok); }
+.group input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.bar { flex: 1 1 220px; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.25s; }
+#count { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+#reset { font-family: var(--mono); font-size: 12.5px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+#reset:hover, #reset:focus-visible { color: var(--ink); border-color: var(--muted); outline: none; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  nav.rail { position: static; padding-top: 20px; }
+  nav.rail ol { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+</style>
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#flow"><span>0</span>The flow</a></li>
+      <li><a href="#setup"><span>1</span>Project setup</a></li>
+      <li><a href="#task"><span>2</span>Every task</a></li>
+      <li><a href="#build"><span>3</span>Build rules</a></li>
+      <li><a href="#content"><span>4</span>Live content</a></li>
+      <li><a href="#verify"><span>5</span>Verify</a></li>
+      <li><a href="#status"><span>6</span>Status &amp; done</a></li>
+      <li><a href="#ask"><span>7</span>Fix or ask</a></li>
+      <li><a href="#mistakes"><span>8</span>Top mistakes</a></li>
+      <li><a href="#final"><span>9</span>Before handover</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header>
+      <p class="kicker">Developer guide · Jekyll projects</p>
+      <h1>Checklist workflow: ship pages the client can't find issues in</h1>
+      <p class="lead read">Follow these steps on every page you build or change. The checklist runner and the AI agent do the repetitive checking; you set the scope, make the decisions and approve every change.</p>
+      <div class="golden">
+        <div><b>Never guess</b>Unclear content, design or requirement? Ask. Don't invent it.</div>
+        <div><b>Never edit legal wording</b>Flag it with a source. The client approves it.</div>
+        <div><b>Not run ≠ passed</b>A check that couldn't run is NOT VERIFIED.</div>
+        <div><b>Re-check every fix</b>A fix isn't done until it's been checked again.</div>
+      </div>
+    </header>
+
+    <section id="flow">
+      <div class="read">
+        <h2><span class="n">0</span>The flow at a glance</h2>
+        <p>The same order for every Trello item. Use the <b>Local</b> site while building and the <b>Vercel</b> link for the final check before you send anything to the client.</p>
+      </div>
+      <div class="flow">
+        <span>Read card + COB</span><i>→</i><span>Confirm scope &amp; source</span><i>→</i><span>Build to standards</span><i>→</i><span>Run checklist + live compare</span><i>→</i><span>Fix &amp; re-check</span><i>→</i><span class="gate">Status table: all rows done</span><i>→</i><span>Send QA summary</span>
+      </div>
+    </section>
+
+    <section id="setup">
+      <div class="read">
+        <h2><span class="n">1</span>Project setup (once per project)</h2>
+        <p>Ten minutes here saves hours of rework. The agent reads these files at the start of every task.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><h3>Add the workflow files</h3>
+          <ul>
+            <li>Copy <span class="code">agent.md</span>, <span class="code">standard.md</span>, <span class="code">skill.md</span>, <span class="code">checklist.md</span> into <span class="code">&lt;project&gt;/_ai-workflow/</span>. The underscore stops Jekyll publishing them.</li>
+            <li>Add <span class="code">&lt;project&gt;/.claude/CLAUDE.md</span> that points to them (copy it from robert-muir).</li>
+          </ul></div>
+        <div class="step"><span class="num">2</span><h3>Fill in project-brief.md</h3>
+          <ul>
+            <li>Copy <span class="code">project-brief.template.md</span> to <span class="code">_ai-workflow/project-brief.md</span>.</li>
+            <li>Fill in: Local, Vercel and Live links · Figma link + frame name per page · Trello card · state(s) of practice.</li>
+            <li>Business info from the COB: exact firm name, attorneys, phone, call-tracking number, form emails, address, counties.</li>
+          </ul></div>
+        <div class="step"><span class="num">3</span><h3>Put the COB in place</h3>
+          <ul><li><span class="code">C:\AI Learning\checklist\COB\&lt;project folder name&gt;\</span> as PDF, DOCX or TXT. A scanned PDF can't be read; save it as DOCX.</li></ul></div>
+        <div class="step"><span class="num">4</span><h3>Check the project builds</h3>
+          <ul><li>Run <span class="code">bundle install</span>, then <span class="code">bundle exec jekyll serve</span>. If <span class="code">bundle</span> fails with a "ruby: No such file" error, use Ruby's own copy: <span class="code">C:\Ruby32-x64\bin\bundle</span>.</li></ul>
+          <p class="out"><b>Done when:</b> the site opens at http://127.0.0.1:4000/ and the brief has no blank required fields.</p></div>
+      </div>
+    </section>
+
+    <section id="task">
+      <div class="read">
+        <h2><span class="n">2</span>Every task: start right</h2>
+        <p>Most client issues start here: the wrong source, a missed card item, or scope that grew quietly.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><h3>Read the Trello card, the COB and the design frame</h3>
+          <ul><li>List every item on the card that belongs to this page. Unanswered client questions go in the brief, so nobody asks twice.</li></ul></div>
+        <div class="step"><span class="num">2</span><h3>State the scope before coding</h3>
+          <ul><li>Mode (new page / update / audit), page and file, content source, design frame, what is out of scope.</li></ul></div>
+        <div class="step"><span class="num">3</span><h3>Start Claude Code with a clear prompt</h3>
+          <div class="cmd"><span class="lbl">New page</span><pre>Mode: New page (redesign)
+Page: /practice-areas/dui-defense/
+Live source: https://www.oldsite.com/dui-lawyer/
+Client content: none
+Design: Figma frame "Practice Area – DUI"
+Follow _ai-workflow/agent.md and run SK-01.</pre><button class="copy" type="button">Copy</button></div>
+          <div class="cmd"><span class="lbl">Update an existing page</span><pre>Mode: Existing page update
+Page: /about/
+Trello item: "Replace attorney bio with the new text (attached)"
+Client content: &lt;paste text&gt;
+Follow _ai-workflow/agent.md and run SK-02.</pre><button class="copy" type="button">Copy</button></div>
+          <div class="cmd"><span class="lbl">Full page audit</span><pre>Mode: Full page audit
+Page: /criminal-defense/  (check on the Vercel link)
+Live source: https://www.oldsite.com/criminal-law/
+Run SK-03 and write _ai-workflow/qa-report.md with the full checklist status table.</pre><button class="copy" type="button">Copy</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="build">
+      <div class="read">
+        <h2><span class="n">3</span>Build rules that cause the most rework</h2>
+        <p>The full list is in <span class="code">standard.md</span>. These are the ones that come back from the client most often.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Rule</th><th>Do this</th><th>ID</th></tr></thead>
+          <tbody>
+            <tr><td>Edit source only</td><td>Collections, <span class="code">_includes</span>, <span class="code">_layouts</span>, SCSS. Never <span class="code">_site/</span>.</td><td class="rid">—</td></tr>
+            <tr><td>CSS</td><td>No <span class="code">calc()</span>, no vw/vh, flexbox not grid, unitless line-height (70/60 = 1.1667), colours from <span class="code">_variables.scss</span>, only <span class="code">/*** SECTION ***/</span> comments.</td><td class="rid">CSS-01…07</td></tr>
+            <tr><td>Breakpoints</td><td>1690, 1440, 1100, 991, 767, 480. Check that nothing scrolls sideways.</td><td class="rid">CSS-08/10</td></tr>
+            <tr><td>Headings</td><td>One h1, first heading, no skipped levels (watch footer h3s on short pages). Type the case; no text-transform.</td><td class="rid">HTML-02, CSS-06</td></tr>
+            <tr><td>Phone</td><td>Use <span class="code">site.phone</span>, never a hard-coded or fallback number. Every phone number is a <span class="code">tel:</span> link. A fax number is <b>not</b> a <span class="code">tel:</span> link.</td><td class="rid">CON-01/02</td></tr>
+            <tr><td>Utility pages</td><td>No form or "Free Consultation" button on thank-you, privacy, accessibility, disclaimer, 404 or sitemap: <span class="code">{% unless page.bodyClass == "disclaimer" %}</span>.</td><td class="rid">FRM-04</td></tr>
+            <tr><td>Images</td><td>webp. Hero: never lazy. Below the fold: <span class="code">lazyload</span> + <span class="code">data-src</span> + a mobile <span class="code">&lt;picture&gt;</span> source. Alt text on every image.</td><td class="rid">IMG-01…04</td></tr>
+            <tr><td>Fonts</td><td>woff2 only; preload the hero fonts in <span class="code">header-meta-include.html</span>.</td><td class="rid">FNT-01/02</td></tr>
+            <tr><td>SEO front matter</td><td>Title tag ≤ 60 characters, description 70–160, firm name once, no <span class="code">&amp;#39;</span>, <span class="code">sitemap: true</span>.</td><td class="rid">SEO-01…05</td></tr>
+            <tr><td>Accessibility</td><td>Visible text must be part of the button's name (no mismatched aria-label). Iframes get a title. No nested <span class="code">&lt;nav&gt;</span>. Contrast 4.5:1.</td><td class="rid">A11Y-01…03</td></tr>
+            <tr><td>Menus</td><td>A new page goes in the nav, the mobile menu <b>and</b> the sidebar.</td><td class="rid">NAV-02</td></tr>
+            <tr><td>Renamed URLs</td><td>Add a 301 in <span class="code">vercel.json</span> and record it in the brief's page map.</td><td class="rid">HTML-07</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="content">
+      <div class="read">
+        <h2><span class="n">4</span>Live site content (redesigns)</h2>
+        <p>Content is copied <b>word for word</b> from the approved source. Fix only broken characters. If the text looks wrong (typo, number, law, another page says something different), keep it and <b>ask the client</b> with a comment that quotes the text and suggests the correction. Replace the old phone, firm name and address with the COB values.</p>
+      </div>
+      <div class="ladder">
+        <div class="rung"><b class="k">1</b><span><b>Client-provided content</b> always wins over the live site. If both exist, list the differences and ask.</span></div>
+        <div class="rung"><b class="k">2</b><span><b>Live page found:</b> run the live comparison and aim for close to 100% coverage on migrated pages.</span></div>
+        <div class="rung"><b class="k">3</b><span><b>Page is 404 or renamed:</b> check the live sitemap, site search and the Wayback Machine, then send the candidate pages to the developer lead to confirm. Never pick one yourself.</span></div>
+        <div class="rung"><b class="k">4</b><span><b>Site is blocked</b> (Cloudflare / 403): the tool uses the Wayback copy and shows its date. For today's version, open the page in your browser, press Ctrl+S ("Webpage, HTML only") and save it as <span class="code">_ai-workflow/live-pages/about.html</span> (homepage = <span class="code">home.html</span>).</span></div>
+        <div class="rung"><b class="k">5</b><span><b>No source at all:</b> don't write filler. It becomes an Ask Client item.</span></div>
+      </div>
+      <div class="cmd"><span class="lbl">Live comparison: one page</span><pre>node "C:\AI Learning\checklist\checklist-runner\live-compare.js" --live https://www.oldsite.com/about-us/ --dev http://127.0.0.1:4000/about/ --saved "C:\Jekyll\&lt;project&gt;\_ai-workflow\live-pages"</pre><button class="copy" type="button">Copy</button></div>
+      <div class="cmd"><span class="lbl">Live comparison: every page in the brief's page map</span><pre>node "C:\AI Learning\checklist\checklist-runner\live-compare.js" --map "C:\Jekyll\&lt;project&gt;\_ai-workflow\project-brief.md"</pre><button class="copy" type="button">Copy</button></div>
+      <p class="callout read"><b>Never try to get around a site's bot protection.</b> Use the archive copy or a page you saved yourself.</p>
+    </section>
+
+    <section id="verify">
+      <div class="read">
+        <h2><span class="n">5</span>Verify: run the tools</h2>
+        <p>Start Jekyll first. A "connection refused" result is an invalid run, not a finding.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><h3>Checklist runner (start page)</h3>
+          <ul>
+            <li>Double-click <span class="code">checklist-runner\Start Checklist.bat</span>.</li>
+            <li>Fill in the <b>Local</b>, <b>Vercel</b> and <b>Live</b> links once (they're remembered), pick <b>Check on</b> and the page path.</li>
+            <li>Tick <b>Compare content with the live site</b> on redesigns; tick <b>Redesign project</b> for the COB and missing-page checks.</li>
+          </ul>
+          <div class="cmd"><span class="lbl">Or from the command line</span><pre>node "C:\AI Learning\checklist\checklist-runner\run.js" --url http://127.0.0.1:4000/about/ --redesign --live https://www.oldsite.com/</pre><button class="copy" type="button">Copy</button></div></div>
+        <div class="step"><span class="num">2</span><h3>Sort every runner result</h3>
+          <ul><li><b>Real</b> → fix it. <b>False positive</b> → write one line explaining why (e.g. courthouse phone numbers). <b>Needs the client</b> → Ask Client. <b>Didn't run</b> → NOT VERIFIED.</li></ul></div>
+        <div class="step"><span class="num">3</span><h3>Checks the runner can't do</h3>
+          <ul>
+            <li><b>Design:</b> compare with the Figma frame at 1920 and mobile.</li>
+            <li><b>Responsive:</b> 2560 · 1920 · 1690 · 1440 · 1366 · 1280 · 1024 · 991 · 768 · 375. Tap the menus and accordions.</li>
+            <li><b>PageSpeed:</b> tick <b>PageSpeed report</b> in the runner with <b>Check on: Vercel</b>, then click <b>Open PageSpeed report</b>. It tests the homepage + one page per layout, mobile and desktop, and lists what to fix. Copy its PS-01/02/03 rows into the QA report. Local results are indicative only.</li>
+            <li><b>Consistency:</b> years of experience, ratings, client counts, counties and attorney count match on every page and the COB.</li>
+            <li><b>Legal sites:</b> penalties and statutes, "expert/specialist/best" wording, and testimonial disclaimers. Flag only.</li>
+          </ul></div>
+        <div class="step"><span class="num">4</span><h3>Re-check after fixing</h3>
+          <ul><li>Run the runner again on the page <b>and</b> on one other page that uses each include, layout or SCSS file you changed.</li><li>Before handover: <span class="code">JEKYLL_ENV=production bundle exec jekyll build</span> must pass.</li>
+            <li>Every run also makes a <b>PDF report</b> (button <b>Download PDF report</b>). That PDF, after your review, is what the client receives.</li></ul></div>
+      </div>
+    </section>
+
+    <section id="status">
+      <div class="read">
+        <h2><span class="n">6</span>Status table &amp; definition of done</h2>
+        <p>Every row in <span class="code">checklist.md</span> gets a status in <span class="code">_ai-workflow/qa-report.md</span>. You don't start from scratch: after every run the checklist runner creates the table (button <b>Open checklist status</b>, file <span class="code">checklist-status.md</span>) with rows already set to PASS, FAIL, CHECK or NOT VERIFIED where the tools could decide, and <b>TO DO</b> where you or the AI agent must check. Copy it into the QA report and finish every TO DO, CHECK and NOT VERIFIED row. A blank or TO DO row means the page isn't done.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th><th>Allowed at handover?</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill p-pass">PASS</span></td><td>Checked and correct.</td><td>Yes</td></tr>
+            <tr><td><span class="pill p-fixed">FIXED</span></td><td>Was wrong, fixed and re-checked.</td><td>Yes</td></tr>
+            <tr><td><span class="pill p-ask">ASK</span></td><td>Needs a client decision; a ready-to-post comment is written.</td><td>Yes, with the comment sent</td></tr>
+            <tr><td><span class="pill p-ask">CHECK</span></td><td>Runner warning: you decide. Make it FIXED, or PASS / N/A with the reason (false positive).</td><td><b>No</b>, decide it first</td></tr>
+            <tr><td><span class="pill p-na">TO DO</span></td><td>The runner can't decide it; you or the AI agent check it.</td><td><b>No</b></td></tr>
+            <tr><td><span class="pill p-na">N/A</span></td><td>Doesn't apply to this page or site.</td><td>Yes</td></tr>
+            <tr><td><span class="pill p-nv">NOT VERIFIED</span></td><td>The check couldn't run (blocked, tool missing). Never counts as passed.</td><td>Only with the reason and who will check it</td></tr>
+            <tr><td><span class="pill p-fail">FAIL</span></td><td>Still broken.</td><td><b>No</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cmd"><span class="lbl">Status table format in qa-report.md</span><pre>| ID   | Status       | Notes / file:line                                |
+|------|--------------|--------------------------------------------------|
+| G-05 | FIXED        | fax no longer a tel: link · _includes/footer.html:182 |
+| L-03 | ASK          | /about/ closing paragraph missing vs live · CC-09  |
+| PS-01| NOT VERIFIED | PageSpeed not run yet · developer to run today     |</pre><button class="copy" type="button">Copy</button></div>
+    </section>
+
+    <section id="ask">
+      <div class="read">
+        <h2><span class="n">7</span>Fix it or ask?</h2>
+      </div>
+      <div class="split">
+        <div class="box fix"><h3>Fix it yourself</h3><ul><li>Code-standard violations</li><li>Broken links, wrong paths, missing <span class="code">tel:</span> links, alt text</li><li>Layout and responsive bugs against the approved design</li><li>Text that was dropped when migrating from the approved source (copy it back word for word)</li><li>Accessibility and PageSpeed issues in our code</li></ul></div>
+        <div class="box ask"><h3>Ask the client</h3><ul><li>Any text that conflicts with the law, the COB, another page or the facts, including typos (keep the design/live wording until they answer)</li><li>Phone, email or address differs between COB, GMB and live site</li><li>Call-tracking number not provided</li><li>Years, ratings, client counts or attorney facts conflict</li><li>Live page not found, or several candidates</li><li>Design change needed (e.g. contrast) or a missing breakpoint</li><li>New sections not in the design or the card</li></ul></div>
+        <div class="box never"><h3>Never</h3><ul><li>Write or change legal wording</li><li>Add "best", "top", "expert", "specialist" or results claims</li><li>Copy the old site's 404, privacy, accessibility or disclaimer content</li><li>Delete pages without a 301</li><li>Commit, push or submit the real form without being asked</li></ul></div>
+      </div>
+      <div class="read"><p style="margin-top:18px">Every ASK item gets a comment with exact details: the current value, the problem, a suggestion and the status on dev. Post it on the Figma frame or the Trello card.</p></div>
+      <div class="comment">
+        <span class="meta">Example · Homepage › FAQ · colour contrast · post on Figma frame "Homepage"</span>
+        <p>Hi! The inactive FAQ numbers use <b>#B8B8B8 on #FFFFFF</b>, a contrast ratio of <b>1.9:1</b>. WCAG AA needs at least <b>4.5:1</b>. We suggest <b>#767676</b> (<b>4.54:1</b>), which looks almost the same and passes. Please confirm, or send another colour that passes.</p>
+        <span class="meta">Status on dev: not changed</span>
+      </div>
+    </section>
+
+    <section id="mistakes">
+      <div class="read">
+        <h2><span class="n">8</span>Top mistakes from real client reports</h2>
+        <p>Each of these was reported by the client on a recent project. Check for them on every page.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Mistake</th><th>How to catch it</th></tr></thead>
+          <tbody>
+            <tr><td>Another firm's name left in template copy ("At Better Know Bo…")</td><td>Search the project for the template's firm names before handover</td></tr>
+            <tr><td>Placeholder text: <span class="code">XX-XX-XXX</span>, lorem ipsum, testimonials cut off with <span class="code">[...]</span></td><td>Runner HTML-05 (automatic)</td></tr>
+            <tr><td>Wrong state's law copied (Indiana County, PA treated as the State of Indiana)</td><td>Legal review against the firm's state</td></tr>
+            <tr><td>"35 years" on one page, "37 years" on another; AV vs BV rating</td><td>Runner CNT-09 (automatic) + check the right figure against the COB</td></tr>
+            <tr><td>Misspelled places: Amstrong, West Moreland, Williams County</td><td>Compare county names with the COB geo target</td></tr>
+            <tr><td>Fax number as a tap-to-call link</td><td>Runner CON-09 (automatic)</td></tr>
+            <tr><td>The same issue the client already reported, still on the site</td><td>Runner CNT-12: add every client report item to <span class="code">_ai-workflow/client-reported.json</span></td></tr>
+            <tr><td>Another state's law linked on a law-firm site; "best", "specialist", "guarantee"</td><td>Runner CNT-11 / CNT-10 (automatic, legal sites)</td></tr>
+            <tr><td>Hard-coded fallback phone in a layout</td><td>Search for phone patterns in <span class="code">_layouts</span> and <span class="code">_includes</span></td></tr>
+            <tr><td>CTA button on disclaimer, privacy, thank-you and 404 pages</td><td>Open each utility page</td></tr>
+            <tr><td>Page missing from the mobile menu but in the sidebar</td><td>Runner NAV-02</td></tr>
+            <tr><td>Homepage H1 changed from the live site without SEO sign-off</td><td>Live comparison (H1 line) + ASK</td></tr>
+            <tr><td>WordPress excerpts as meta descriptions (300+ characters, ending in "[…]")</td><td>Runner SEO-03</td></tr>
+            <tr><td>RSS feed empty because posts live in a custom collection</td><td>Open <span class="code">/feed.xml</span> and count the entries</td></tr>
+            <tr><td>README and audit files published to the live site</td><td>Runner CFG-11 (automatic, with the production build option)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="final">
+      <div class="read">
+        <h2><span class="n">9</span>Before you hand over</h2>
+        <p>Tick these off for the page. Ticks are saved in this browser only.</p>
+      </div>
+      <div class="progress"><div class="bar"><i id="barfill"></i></div><span id="count">0 / 0</span><button id="reset" type="button">Clear ticks</button></div>
+      <div class="final" id="final-list">
+        <div class="group"><h3>Content</h3>
+          <label><input type="checkbox" id="c1"><span>Content matches the approved source (live comparison attached for redesigns)</span></label>
+          <label><input type="checkbox" id="c2"><span>Phone, address, firm name and attorneys match the COB</span></label>
+          <label><input type="checkbox" id="c3"><span>No placeholders, cut-off text or other firms' names</span></label>
+          <label><input type="checkbox" id="c4"><span>Legal / ethics wording flagged, not edited</span></label>
+        </div>
+        <div class="group"><h3>Design &amp; responsive</h3>
+          <label><input type="checkbox" id="d1"><span>Matches the Figma frame at desktop and mobile</span></label>
+          <label><input type="checkbox" id="d2"><span>Checked at all 10 widths; no sideways scroll; menus work by tap</span></label>
+        </div>
+        <div class="group"><h3>Function, SEO &amp; speed</h3>
+          <label><input type="checkbox" id="f1"><span>Runner: no Must fix items left for the page (or each one explained)</span></label>
+          <label><input type="checkbox" id="f2"><span>Links, buttons, phone links and form work; no console errors</span></label>
+          <label><input type="checkbox" id="f3"><span>Title, description, sitemap and headings correct</span></label>
+          <label><input type="checkbox" id="f4"><span>axe scan: 0 serious/critical issues</span></label>
+          <label><input type="checkbox" id="f5"><span>PageSpeed recorded for mobile and desktop</span></label>
+          <label><input type="checkbox" id="f6"><span>Production build passes</span></label>
+        </div>
+        <div class="group"><h3>Report &amp; handover</h3>
+          <label><input type="checkbox" id="r1"><span>Every checklist row has a status; no FAIL left</span></label>
+          <label><input type="checkbox" id="r2"><span>Client comments written with exact details, posted to Figma/Trello</span></label>
+          <label><input type="checkbox" id="r3"><span>NOT VERIFIED items listed with the reason and an owner</span></label>
+          <label><input type="checkbox" id="r4"><span>Changes reviewed in <span class="code">git diff</span> before committing</span></label>
+        </div>
+      </div>
+      <footer>Files: <span class="code">C:\AI Learning\checklist\ai-workflow\</span> (agent.md, standard.md, skill.md, checklist.md) · Runner: <span class="code">C:\AI Learning\checklist\checklist-runner\</span>. A new checklist item from a client report goes into <span class="code">checklist.md</span> so it's checked on every future project.</footer>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentElement.querySelector('pre');
+      var text = pre.innerText;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+      var fallback = function () {
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = 'Press Ctrl+C';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 2000);
+      };
+      try {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } catch (e) { fallback(); }
+    });
+  });
+
+  var KEY = 'jekyll-qa-handover';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#final-list input[type=checkbox]'));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  function update() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    document.getElementById('count').textContent = n + ' / ' + boxes.length + ' done';
+    document.getElementById('barfill').style.width = (boxes.length ? (n / boxes.length) * 100 : 0) + '%';
+  }
+  boxes.forEach(function (b) {
+    if (saved[b.id]) b.checked = true;
+    b.addEventListener('change', function () {
+      saved[b.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      update();
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    boxes.forEach(function (b) { b.checked = false; });
+    saved = {};
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
