@@ -8,6 +8,7 @@ const { runCompare } = require('./lib/live-compare');
 const { runPageSpeedForRun } = require('./lib/pagespeed');
 const { buildStatus } = require('./lib/checklist-status');
 const { siteQaPdf } = require('./lib/pdf-report');
+const { writeResultsPage } = require('./lib/results-page');
 
 const { HOSTED, REPORTS_DIR: REPORTS } = require('./lib/browser');
 const jobs = new Map();
@@ -112,6 +113,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 #done{display:none}
 #done a{display:inline-flex;align-items:center;height:36px;padding:0 14px;margin:0 8px 8px 0;border:1.5px solid var(--ink);border-radius:4px;text-decoration:none;font-size:14px;font-weight:600}
 #done a:hover{background:var(--ink);color:var(--paper)}
+#done a.main{background:var(--ink);color:var(--paper)}
 #log{display:none;margin:12px 0 0;max-height:260px;overflow:auto;background:var(--field);padding:12px;font:12px/1.5 var(--mono);white-space:pre-wrap}
 .recent{max-width:880px;margin:18px auto 0;font-size:13px;color:var(--graphite)}
 .recent .head{display:flex;justify-content:space-between;align-items:center}
@@ -137,7 +139,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 <span class="lab">What to check</span>
 <div class="f"><span class="lab">Site</span><div class="seg" role="radiogroup" aria-label="Site to check"><label class="local-only"><input type="radio" name="target" value="local" ${HOSTED ? '' : 'checked'}><span>Local</span></label><label><input type="radio" name="target" value="vercel" ${HOSTED ? 'checked' : ''}><span>Vercel</span></label><label><input type="radio" name="target" value="live"><span>Live</span></label></div></div>
 <div class="f"><label class="lab" for="path">Page</label><input type="text" id="path" name="path" value="/" placeholder="/about/" autocomplete="off"><input type="hidden" id="url" name="url"><span class="hint">A path like /about/, or a full link.</span></div>
-<div class="f"><span class="lab">Scope</span><div class="seg" role="radiogroup" aria-label="Scope"><label><input type="radio" name="scope" value="page" checked><span>This page</span></label><label><input type="radio" name="scope" value="full"><span>Full site</span></label></div><span class="hint">Full site follows every internal link and the sitemap, up to ${HOSTED ? parseInt(process.env.HOSTED_MAX_PAGES || '10', 10) : DEFAULTS.maxPages} pages.</span></div>
+<div class="f"><span class="lab">Scope</span><div class="seg" role="radiogroup" aria-label="Scope"><label><input type="radio" name="scope" value="page" checked><span>This page</span></label><label><input type="radio" name="scope" value="full"><span>Full site</span></label></div><span class="hint">${HOSTED ? 'Full site follows every internal link and the sitemap, up to ' + parseInt(process.env.HOSTED_MAX_PAGES || '10', 10) + ' pages online (an online run must finish within 5 minutes). For bigger sites, run the full site on your PC.' : 'Full site follows every internal link and the sitemap, up to ' + DEFAULTS.maxPages + ' pages.'}</span></div>
 </div>
 
 <div class="sec">
@@ -159,14 +161,13 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 <span class="lab">Also run</span>
 <div class="opts">
 <label class="opt"><input type="checkbox" name="liveCompare" id="liveCompare"><b>Compare with the live site</b><small>Text differences section by section, with questions for the client.</small></label>
-<label class="opt"><input type="checkbox" name="pagespeed" id="pagespeed"><b>PageSpeed</b><small>Mobile and desktop scores and what to fix. About 30 seconds per page.</small></label>
+<label class="opt"><input type="checkbox" name="pagespeed" id="pagespeed"><b>PageSpeed</b><small>Mobile and desktop scores and what to fix, for the landing page on a full-site run (or the page you check). About 30 seconds.</small></label>
 <label class="opt local-only"><input type="checkbox" name="prodBuild" ${HOSTED ? '' : 'checked'}><b>Production build</b><small>Builds with JEKYLL_ENV=production and lists errors and published working files.</small></label>
 <label class="opt"><input type="checkbox" name="redesign" id="redesign"><b>Redesign checks</b><small>Live pages missing on the new site.</small></label>
 <label class="opt"><input type="checkbox" name="external"><b>External links</b><small>Also tests links to other sites. Slower.</small></label>
 <label class="opt"><input type="checkbox" name="w3c"><b>W3C validation</b><small>Sends the page HTML to validator.w3.org (first 10 pages).</small></label>
 </div>
-<div class="sub" id="psopts">
-<div class="f"><label class="lab" for="psPages">PageSpeed pages</label><select id="psPages" name="psPages"><option value="key">Home and one page per layout</option><option value="all">Every page (about a minute each)</option></select><span class="hint">Used when the scope is Full site.</span></div>
+<div class="sub local-only" id="psopts">
 <div class="f local-only"><label class="lab" for="psEngine">Engine</label><select id="psEngine" name="psEngine"><option value="auto">Google API if a key is set, otherwise Lighthouse on this PC</option><option value="local">Lighthouse on this PC (no key, works for local links)</option><option value="psi">Google PageSpeed API only (needs a key)</option></select></div>
 <div class="f local-only"><label class="lab" for="psKey">API key</label><input type="password" id="psKey" name="psKey" autocomplete="off" placeholder="Optional"><span class="hint">Only for the Google API engine. Stays in this browser; never written to reports.</span></div>
 </div>
@@ -211,13 +212,14 @@ function startHosted(body){var go=$('go'),st=$('status'),log=$('log'),sum=$('sum
 var pw=$('qapw').value;try{localStorage.setItem('cr-qapw',pw)}catch(e){}
 fetch('/run',{method:'POST',headers:{'content-type':'application/json','x-qa-password':pw},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){go.disabled=false;go.textContent='Run checklist';log.textContent=(j.log||[]).join(String.fromCharCode(10));if(j.state!=='done'){sum.textContent='Error: '+(j.error||'the run failed');return}
 sum.textContent=j.fails+' failures · '+j.warns+' warnings · '+j.passed+' rules passed';setVerdict(j.verdict,j.fails,j.warns,j.passed);
-var f=j.files||{},T=[['report.html','Open report','text/html'],['checklist-status.html','Open checklist status','text/html'],['live-compare.html','Open live comparison','text/html'],['pagespeed.html','Open PageSpeed report','text/html'],['site-qa-report.pdf','Download PDF report','application/pdf'],['checklist-status.md','Download status table','text/markdown'],['fix-prompt.md','Download fix prompt','text/markdown']];
-var md={};['fix-prompt.md','report.md'].forEach(function(n){if(f[n])md[n]=b64url(f[n],'text/markdown')});
-if(f['report.html']){var rb=atob(f['report.html']),ra=new Uint8Array(rb.length);for(var i=0;i<rb.length;i++)ra[i]=rb.charCodeAt(i);var rt=new TextDecoder().decode(ra);Object.keys(md).forEach(function(n){rt=rt.split('href="'+n+'"').join('href="'+md[n]+'"')});f['report.html']=null;var rurl=URL.createObjectURL(new Blob([rt],{type:'text/html'}))}
-var h='';T.forEach(function(t){if(t[0]==='report.html'&&rurl){h+='<a href="'+rurl+'" target="_blank">'+t[1]+'</a>';return}if(!f[t[0]])return;var url=b64url(f[t[0]],t[2]);h+='<a href="'+url+'" '+(t[2]==='text/html'?'target="_blank"':'download="'+t[0]+'"')+'>'+t[1]+'</a>'});done.innerHTML=h;done.style.display='block'}).catch(function(e){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+e.message})}
+var f=j.files||{},TY={pdf:'application/pdf',md:'text/markdown'};function ext(n){return n.split('.').pop()}
+var dl={};Object.keys(f).forEach(function(n){if(ext(n)!=='html')dl[n]=b64url(f[n],TY[ext(n)]||'application/octet-stream')});
+function page(n){if(!f[n])return '';var b=atob(f[n]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var t=new TextDecoder().decode(a);Object.keys(dl).forEach(function(d){t=t.split('href="'+d+'"').join('href="'+dl[d]+'"').split('href=&quot;'+d+'&quot;').join('href=&quot;'+dl[d]+'&quot;')});return URL.createObjectURL(new Blob([t],{type:'text/html'}))}
+var res=page('results.html'),rep=res?'':page('report.html');
+done.innerHTML=(res?'<a class="main" href="'+res+'" target="_blank">Open results</a>':rep?'<a class="main" href="'+rep+'" target="_blank">Open report</a>':'')+(dl['site-qa-report.pdf']?'<a href="'+dl['site-qa-report.pdf']+'" download="site-qa-report.pdf">Download PDF report</a>':'');done.style.display='block'}).catch(function(e){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+e.message})}
 function start(body){if(HOSTED)return startHosted(body);
 var go=document.getElementById('go');go.disabled=true;go.textContent='Running…';var st=document.getElementById('status'),log=document.getElementById('log'),sum=document.getElementById('sum'),done=document.getElementById('done');st.style.display='block';log.style.display='block';log.textContent='';done.style.display='none';sum.textContent='Running…';setVerdict('');
-fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j.error){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+j.error;return}var t=setInterval(function(){fetch('/status?id='+j.id).then(function(r){return r.json()}).then(function(s){log.textContent=s.log.join('\\n');log.scrollTop=log.scrollHeight;if(s.state==='done'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent=s.fails+' failures · '+s.warns+' warnings · '+s.passed+' rules passed';setVerdict(s.verdict,s.fails,s.warns,s.passed);done.innerHTML='<a href="'+s.report+'" target="_blank">Open report</a>'+(s.status?'<a href="'+s.status+'" target="_blank">Open checklist status ('+s.verdict+')</a>':'')+(s.pdf?'<a href="'+s.pdf+'" download>Download PDF report</a>':'')+(s.compare?'<a href="'+s.compare+'" target="_blank">Open live comparison</a>':'')+(s.pagespeed?'<a href="'+s.pagespeed+'" target="_blank">Open PageSpeed report</a>':'')+'<a href="'+s.prompt+'" target="_blank">Open fix prompt</a><a href="#" id="cp">Copy fix prompt</a>';done.style.display='block';document.getElementById('cp').onclick=function(ev){ev.preventDefault();fetch(s.prompt).then(function(r){return r.text()}).then(function(tx){navigator.clipboard.writeText(tx);ev.target.textContent='Copied ✓'})};window.open(s.report,'_blank')}else if(s.state==='error'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+s.error}})},1000)})}
+fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j.error){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+j.error;return}var t=setInterval(function(){fetch('/status?id='+j.id).then(function(r){return r.json()}).then(function(s){log.textContent=s.log.join('\\n');log.scrollTop=log.scrollHeight;if(s.state==='done'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent=s.fails+' failures · '+s.warns+' warnings · '+s.passed+' rules passed';setVerdict(s.verdict,s.fails,s.warns,s.passed);done.innerHTML=(s.results?'<a class="main" href="'+s.results+'" target="_blank">Open results</a>':'')+'<a href="'+s.report+'" target="_blank">Open runner report</a>'+(s.status?'<a href="'+s.status+'" target="_blank">Open checklist status ('+s.verdict+')</a>':'')+(s.pdf?'<a href="'+s.pdf+'" download>Download PDF report</a>':'')+(s.compare?'<a href="'+s.compare+'" target="_blank">Open live comparison</a>':'')+(s.pagespeed?'<a href="'+s.pagespeed+'" target="_blank">Open PageSpeed report</a>':'')+'<a href="'+s.prompt+'" target="_blank">Open fix prompt</a><a href="#" id="cp">Copy fix prompt</a>';done.style.display='block';document.getElementById('cp').onclick=function(ev){ev.preventDefault();fetch(s.prompt).then(function(r){return r.text()}).then(function(tx){navigator.clipboard.writeText(tx);ev.target.textContent='Copied ✓'})};window.open(s.results||s.report,'_blank')}else if(s.state==='error'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+s.error}})},1000)})}
 </script></body></html>`;
 }
 
@@ -290,6 +292,11 @@ function pipeline(input, log) {
 					log('PDF report failed: ' + e.message);
 				}
 				out.verdict = st.verdict;
+				try {
+					if (writeResultsPage(r.files.dir)) out.results = rel + 'results.html';
+				} catch (e) {
+					log('Results page failed: ' + e.message);
+				}
 				log('');
 				log('Checklist status: ' + st.verdict + ' · ' + Object.entries(st.count).filter(([, v]) => v).map(([k, v]) => k + ' ' + v).join(' · '));
 			} catch (e) {
@@ -339,7 +346,7 @@ const handler = ((req, res) => {
 				try {
 					const { r, out } = await pipeline(input, (m) => lines.push(m));
 					const files = {};
-					for (const f of ['report.html', 'checklist-status.html', 'checklist-status.md', 'fix-prompt.md', 'report.md', 'pagespeed.html', 'live-compare.html', 'site-qa-report.pdf']) {
+					for (const f of ['results.html', 'report.html', 'checklist-status.html', 'checklist-status.md', 'fix-prompt.md', 'report.md', 'pagespeed.html', 'live-compare.html', 'site-qa-report.pdf']) {
 						const p = path.join(r.files.dir, f);
 						if (fs.existsSync(p)) files[f] = fs.readFileSync(p).toString('base64');
 					}

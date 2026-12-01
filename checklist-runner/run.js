@@ -44,7 +44,7 @@ for (let i = 0; i < args.length; i++) {
   --live <link>      Live/old site link for redesign mode (default ${DEFAULTS.live})
   --cob <folder>     COB folder for redesign mode (default ${DEFAULTS.cob})
   --pagespeed        Also run Google PageSpeed / Lighthouse (mobile + desktop)
-  --pagespeed-pages <key|all>   Full site: key pages (home + one per layout, default) or all
+  --pagespeed-pages <home|key|all>  Full site: landing page only (default), key pages (home + one per layout) or all
   --pagespeed-engine <auto|local|psi>  local = Lighthouse on this PC, psi = Google API (needs a key)
   --pagespeed-key <key>         Google PageSpeed API key (or PAGESPEED_API_KEY / config "pagespeedKey")`);
 		process.exit(0);
@@ -68,8 +68,15 @@ run(opts, (m) => console.log(m))
 		} catch (e) {
 			console.log('PDF report failed: ' + e.message);
 		}
+		let resultsPage = '';
+		try {
+			resultsPage = require('./lib/results-page').writeResultsPage(r.files.dir);
+		} catch (e) {
+			console.log('Results page failed: ' + e.message);
+		}
 		const counts = Object.entries(st.count).filter(([, v]) => v).map(([k, v]) => k + ' ' + v).join(', ');
 		console.log('\n' + r.files.fails + ' failures, ' + r.files.warns + ' warnings, ' + r.files.passed + ' rules passed');
+		if (resultsPage) console.log('Results:    ' + resultsPage + '  (start here)');
 		console.log('Report:     ' + r.files.html);
 		console.log('Checklist:  ' + st.files.html + '  (' + st.verdict + ': ' + counts + ')');
 		console.log('Fix prompt: ' + r.files.prompt);

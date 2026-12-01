@@ -250,13 +250,18 @@ function clientMessage(ctx) {
 	} catch (e) {
 		log('PDF failed: ' + e.message);
 	}
+	try {
+		require('./lib/results-page').writeResultsPage(dir);
+	} catch (e) {
+		log('Results page failed: ' + e.message);
+	}
 
 	// Collect everything in the project
 	const stamp = path.basename(dir);
 	const out = path.join(project, '_ai-workflow', 'qa', stamp);
 	const latest = path.join(project, '_ai-workflow', 'qa', 'latest');
 	fs.mkdirSync(out, { recursive: true });
-	const keep = ['report.html', 'report.md', 'fix-prompt.md', 'checklist-status.html', 'checklist-status.md', 'site-qa-report.pdf', 'pagespeed.html', 'pagespeed.md', 'live-compare.html', 'live-compare.md'];
+	const keep = ['results.html', 'report.html', 'report.md', 'fix-prompt.md', 'checklist-status.html', 'checklist-status.md', 'site-qa-report.pdf', 'pagespeed.html', 'pagespeed.md', 'live-compare.html', 'live-compare.md'];
 	for (const f of keep) if (fs.existsSync(path.join(dir, f))) fs.copyFileSync(path.join(dir, f), path.join(out, f));
 	const res = JSON.parse(fs.readFileSync(path.join(dir, 'results.json'), 'utf8'));
 	const pdfName = brief.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') + '-site-qa-' + stamp.slice(0, 10) + '.pdf';

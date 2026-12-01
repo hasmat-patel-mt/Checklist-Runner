@@ -415,11 +415,13 @@ function configKey() {
 	}
 }
 
-// Used by run.js and server.js after a checklist run: tests the checked page, or the
-// key pages (home + one per layout) / all pages of a full-site run, into the same report folder.
+// Used by run.js and server.js after a checklist run. "This page": tests the checked page.
+// Full site: tests only the landing (home) page by default; --pagespeed-pages key|all on the
+// command line adds key pages (home + one per layout) or every page.
 async function runPageSpeedForRun(result, opts, log) {
 	const pages = result.pages && result.pages.length ? result.pages : [opts.url];
-	const urls = opts.full ? (opts.psPages === 'all' ? pages : pickKeyPages(pages)) : [opts.url];
+	const home = new URL('/', opts.url).href;
+	const urls = !opts.full ? [opts.url] : opts.psPages === 'all' ? pages : opts.psPages === 'key' ? pickKeyPages(pages) : [home];
 	return runPageSpeed({
 		urls,
 		engine: opts.psEngine || 'auto',

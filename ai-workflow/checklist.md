@@ -108,7 +108,7 @@ IDs in the *Std* column refer to `../PROJECT-STANDARDS.md`.
 
 | ID | Check | How | Std |
 |---|---|---|---|
-| PS-01 | PageSpeed **mobile** recorded: Perf / A11y / BP / SEO, LCP, CLS, TBT (runner PageSpeed report, Vercel link) | AUTO | PERF-01 |
+| PS-01 | PageSpeed **mobile** recorded for the landing (home) page: Perf / A11y / BP / SEO, LCP, CLS, TBT (runner PageSpeed report, Vercel link) | AUTO | PERF-01 |
 | PS-02 | PageSpeed **desktop** recorded (same metrics) | AUTO | PERF-01 |
 | PS-03 | Targets met (Perf ≥ 80 mobile / ≥ 90 desktop; others ≥ 95; LCP ≤ 2.5 s; CLS ≤ 0.1; TBT ≤ 200 ms), or the cause is named | AUTO+AI | — |
 | PS-04 | LCP/hero image not lazy loaded, preloaded and webp; size ≤ 200 KB | AUTO+AI | IMG-01 |

@@ -142,7 +142,8 @@ Tick **PageSpeed report** on the start page, or add `--pagespeed` to `run.js`, o
 
 ```bash
 node pagespeed.js --url https://project.vercel.app/ --url https://project.vercel.app/about/
-node run.js --url https://project.vercel.app/ --full --pagespeed                  # home + one page per layout
+node run.js --url https://project.vercel.app/ --full --pagespeed                  # landing (home) page only
+node run.js --url https://project.vercel.app/ --full --pagespeed-pages key        # home + one page per layout
 node run.js --url https://project.vercel.app/ --full --pagespeed-pages all        # every page (slow)
 ```
 
