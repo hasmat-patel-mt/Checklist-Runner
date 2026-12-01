@@ -12,7 +12,9 @@ const REPORTS_DIR = process.env.REPORTS_DIR || (SERVERLESS ? path.join(os.tmpdir
 async function launchBrowser() {
 	const { chromium } = require('playwright-core');
 	if (SERVERLESS) {
-		const sparticuz = require('@sparticuz/chromium');
+		// @sparticuz/chromium is an ES module, so it must be loaded with import(), not require().
+		const mod = await import('@sparticuz/chromium');
+		const sparticuz = mod.default || mod;
 		return chromium.launch({ executablePath: await sparticuz.executablePath(), args: sparticuz.args, headless: true });
 	}
 	const { findBrowser } = require('./runner');
