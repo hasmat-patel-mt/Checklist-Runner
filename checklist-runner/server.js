@@ -208,7 +208,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 <label class="opt local-only"><input type="checkbox" name="prodBuild" ${HOSTED ? '' : 'checked'}><b>Production build</b><small>Builds with JEKYLL_ENV=production and lists errors and published working files.</small></label>
 <label class="opt"><input type="checkbox" name="redesign" id="redesign"><b>Redesign checks</b><small>Live pages missing on the new site.</small></label>
 <label class="opt"><input type="checkbox" name="external"><b>External links</b><small>Also tests links to other sites. Slower.</small></label>
-<label class="opt"><input type="checkbox" name="w3c"><b>W3C validation</b><small>Sends the page HTML to validator.w3.org (first 10 pages).</small></label>
+<label class="opt"><input type="checkbox" name="w3c"><b>W3C validation</b><small>Sends the page HTML to validator.w3.org. On your PC: every checked page. Online: first 10.</small></label>
 </div>
 <div class="sub local-only" id="psopts">
 <div class="f local-only"><label class="lab" for="psEngine">Engine</label><select id="psEngine" name="psEngine"><option value="auto">Google API if a key is set, otherwise Lighthouse on this PC</option><option value="local">Lighthouse on this PC (no key, works for local links)</option><option value="psi">Google PageSpeed API only (needs a key)</option></select></div>

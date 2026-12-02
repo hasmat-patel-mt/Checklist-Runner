@@ -184,6 +184,7 @@ async function w3cValidate(url) {
 		headers: { 'content-type': 'text/html; charset=utf-8', 'user-agent': 'checklist-runner' },
 		body: html,
 	});
+	if (!r.ok) throw new Error('W3C validator replied ' + r.status);
 	const j = await r.json();
 	return (j.messages || []).filter((m) => m.type === 'error');
 }
@@ -395,14 +396,27 @@ async function run(input, log = console.log) {
 	}
 
 	if (opts.w3c) {
-		for (const p of pages.slice(0, 10)) {
-			log('W3C validating ' + p.url);
+		// PC: every checked page. Online: first 10, to stay inside the request time limit.
+		// validator.w3.org is a free shared service, so pages are sent one at a time with a pause.
+		const list = require('./browser').HOSTED ? pages.slice(0, 10) : pages;
+		let noReply = 0;
+		for (let i = 0; i < list.length; i++) {
+			const p = list[i];
+			log('W3C validating ' + (i + 1) + '/' + list.length + ' ' + p.url);
 			try {
 				const errs = await w3cValidate(p.url);
+				noReply = 0;
 				for (const e of errs.slice(0, 15)) add('HTML-11', 'fail', p.url + (e.lastLine ? ' (line ' + e.lastLine + ')' : ''), e.message.slice(0, 160), 'Fix the markup.');
 			} catch (e) {
 				add('HTML-11', 'warn', p.url, 'W3C validator did not respond', 'Validate manually at validator.w3.org.');
+				// Three failures in a row means it is refusing us: stop asking.
+				if (++noReply === 3) {
+					const left = list.length - i - 1;
+					if (left) add('HTML-11', 'warn', list[i + 1].url, 'W3C validator stopped responding: ' + left + ' more page(s) were not validated', 'Run again later.');
+					break;
+				}
 			}
+			if (i < list.length - 1) await new Promise((done) => setTimeout(done, 1000));
 		}
 	}
 
