@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright-core');
 const { loadStandards } = require('./standards');
+const { loadExceptions, applyExceptions } = require('./exceptions');
 const { runSourceChecks, readConfig } = require('./source-checks');
 const { checkPage, normalizeUrl, FILE_EXT, SKIP_CRAWL } = require('./page-checks');
 const { runRedesign } = require('./redesign');
@@ -438,6 +439,14 @@ async function run(input, log = console.log) {
 	}
 
 	await browser.close();
+
+	// Approved project exceptions turn matching failures into items to check.
+	if (!BATCH && hasProject) {
+		const ex = loadExceptions(opts.project);
+		if (ex.error) log(ex.error);
+		const n = applyExceptions(issues, ex.list);
+		if (n) log('Project exceptions: ' + n + ' failure(s) changed to Check');
+	}
 
 	const result = {
 		siteName,

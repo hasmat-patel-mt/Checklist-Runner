@@ -43,6 +43,7 @@ const { siteQaPdf } = require('./lib/pdf-report');
 const { writeResultsPage } = require('./lib/results-page');
 const { PROVIDERS, hasKey, aiReview, writeAiReport } = require('./lib/ai-review');
 const { readCob } = require('./lib/redesign');
+const { chatAnswer, chatWidget, chatPage } = require('./lib/chat');
 
 const { HOSTED, REPORTS_DIR: REPORTS } = require('./lib/browser');
 const jobs = new Map();
@@ -304,7 +305,8 @@ done.innerHTML=(res?'<a class="main" href="'+res+'" target="_blank">Open results
 function start(body){if(HOSTED)return startHosted(body);
 var go=document.getElementById('go');go.disabled=true;go.textContent='Running…';var st=document.getElementById('status'),log=document.getElementById('log'),sum=document.getElementById('sum'),done=document.getElementById('done');st.style.display='block';log.style.display='block';log.textContent='';done.style.display='none';sum.textContent='Running…';setVerdict('');
 fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j.error){go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+j.error;return}var t=setInterval(function(){fetch('/status?id='+j.id).then(function(r){return r.json()}).then(function(s){log.textContent=s.log.join('\\n');log.scrollTop=log.scrollHeight;if(s.state==='done'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent=s.fails+' failures · '+s.warns+' warnings · '+s.passed+' rules passed';setVerdict(s.verdict,s.fails,s.warns,s.passed);done.innerHTML=(s.results?'<a class="main" href="'+s.results+'" target="_blank">Open results</a>':'')+'<a href="'+s.report+'" target="_blank">Open runner report</a>'+(s.status?'<a href="'+s.status+'" target="_blank">Open checklist status ('+s.verdict+')</a>':'')+(s.pdf?'<a href="'+s.pdf+'" download>Download PDF report</a>':'')+(s.compare?'<a href="'+s.compare+'" target="_blank">Open live comparison</a>':'')+(s.pagespeed?'<a href="'+s.pagespeed+'" target="_blank">Open PageSpeed report</a>':'')+'<a href="'+s.prompt+'" target="_blank">Open fix prompt</a><a href="#" id="cp">Copy fix prompt</a>';done.style.display='block';document.getElementById('cp').onclick=function(ev){ev.preventDefault();fetch(s.prompt).then(function(r){return r.text()}).then(function(tx){navigator.clipboard.writeText(tx);ev.target.textContent='Copied ✓'})};window.open(s.results||s.report,'_blank')}else if(s.state==='error'){clearInterval(t);go.disabled=false;go.textContent='Run checklist';sum.textContent='Error: '+s.error}})},1000)})}
-</script></body></html>`;
+</script>${chatHtml()}
+</body></html>`;
 }
 
 // The run steps, shared by the PC version (background job) and the hosted version (one request).
@@ -412,11 +414,34 @@ function pipeline(input, log) {
 		});
 }
 
+// AI features work online only with a team password.
+const aiOn = (id) => hasKey(id) && (!HOSTED || !!process.env.QA_PASSWORD);
+const chatHtml = (render = chatWidget) =>
+	render({ hosted: HOSTED, options: Object.entries(PROVIDERS).map(([id, p]) => '<option value="' + (aiOn(id) ? id + '">' + p.name : '" disabled>' + p.name + ' (not set up)') + '</option>').join('') });
+
 const handler = ((req, res) => {
 	const u = new URL(req.url, 'http://localhost');
 	if (req.method === 'GET' && u.pathname === '/') {
 		res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
 		return res.end(page());
+	}
+	// Checklist chat. Online it needs the team password, like the AI review.
+	if (req.method === 'GET' && u.pathname === '/chat') {
+		res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+		return res.end(chatHtml(chatPage));
+	}
+	if (req.method === 'POST' && u.pathname === '/ask') {
+		// Refuse other websites open in the same browser: they cannot send this content type.
+		if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 400, { error: 'Bad request.' });
+		if (HOSTED && process.env.QA_PASSWORD && req.headers['x-qa-password'] !== process.env.QA_PASSWORD) return sendJson(res, 401, { error: 'Wrong or missing team password.' });
+		return readBody(req, async (input) => {
+			if (!aiOn(input.provider)) return sendJson(res, 400, { error: 'This AI is not set up.' });
+			try {
+				sendJson(res, 200, { answer: await chatAnswer({ provider: input.provider, messages: input.messages, images: input.images, project: HOSTED ? '' : String(input.project || '') }) });
+			} catch (e) {
+				sendJson(res, 200, { error: e.message });
+			}
+		});
 	}
 	// "Every sitemap page": 1) the page list, 2) batches of pages, 3) /run with the merged results.
 	if (req.method === 'POST' && u.pathname === '/sitemap') {

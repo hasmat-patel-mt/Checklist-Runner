@@ -63,7 +63,8 @@ const htmlToText = (html) =>
 			.replace(/&amp;/g, '&')
 	);
 
-async function askClaude(prompt, model) {
+// With a schema the reply is JSON; without one it is plain text.
+async function askClaude(prompt, model, system, schema, images = []) {
 	const mod = await import('@anthropic-ai/sdk');
 	const client = new mod.default({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: TIMEOUT, maxRetries: 0 });
 	const r = await client.beta.messages.create({
@@ -71,27 +72,26 @@ async function askClaude(prompt, model) {
 		max_tokens: 16000,
 		betas: ['server-side-fallback-2026-07-01'],
 		fallbacks: 'default',
-		system: SYSTEM,
-		messages: [{ role: 'user', content: prompt }],
-		output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+		system,
+		messages: [{ role: 'user', content: images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.type, data: i.data } })).concat({ type: 'text', text: prompt }) }],
+		output_config: Object.assign({ effort: 'medium' }, schema ? { format: { type: 'json_schema', schema } } : {}),
 	});
 	if (r.stop_reason === 'refusal') throw new Error('Claude declined to review this page.');
-	if (r.stop_reason === 'max_tokens') throw new Error('The reply was cut off. Try a shorter page.');
+	if (r.stop_reason === 'max_tokens') throw new Error('The reply was cut off. Try something shorter.');
 	return r.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
 }
 
-async function askGemini(prompt, model) {
+async function askGemini(prompt, model, system, schema, images = []) {
 	const { GoogleGenAI } = await import('@google/genai');
 	const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 	let timer;
 	const late = new Promise((_, no) => (timer = setTimeout(() => no(new Error('Gemini did not reply in time.')), TIMEOUT)));
-	const call = ai.interactions.create({
+	const call = ai.interactions.create(Object.assign({
 		model,
-		system_instruction: SYSTEM,
-		input: prompt,
+		system_instruction: system,
+		input: images.length ? [{ type: 'text', text: prompt }, ...images.map((i) => ({ type: 'image', data: i.data, mime_type: i.type }))] : prompt,
 		store: false, // do not keep the client text as a saved interaction
-		response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
-	});
+	}, schema ? { response_format: { type: 'text', mime_type: 'application/json', schema } } : {}));
 	try {
 		return (await Promise.race([call, late])).output_text;
 	} finally {
@@ -125,7 +125,7 @@ async function aiReview({ provider, url, cobText, ask }) {
 		if (!brief) notes.push('No readable client brief, so nothing was compared with it.');
 		const text = full.slice(0, MAX_PAGE);
 		const prompt = '<client_brief>\n' + brief.slice(0, MAX_COB) + '\n</client_brief>\n\n<page_text>\n' + text + '\n</page_text>';
-		const reply = await (ask || ASK[provider])(prompt, model);
+		const reply = await (ask || ASK[provider])(prompt, model, SYSTEM, SCHEMA);
 		let all;
 		try {
 			all = JSON.parse(reply).findings;
@@ -134,6 +134,18 @@ async function aiReview({ provider, url, cobText, ask }) {
 		// Drop anything whose quote is not really on the page.
 		const findings = all.filter((f) => f && f.quote && text.includes(squash(f.quote)));
 		return { provider: PROVIDERS[provider].name, model, url, findings, dropped: all.length - findings.length, notes };
+	} catch (e) {
+		throw new Error(safeError(e));
+	}
+}
+
+// Plain-text question and answer (used by the checklist chat).
+async function askAI({ provider, system, prompt, images, ask }) {
+	if (!hasKey(provider)) throw new Error('No API key is set for this AI provider.');
+	try {
+		const answer = await (ask || ASK[provider])(prompt, PROVIDERS[provider].model(), system, undefined, images);
+		if (!answer) throw new Error('The AI sent an empty reply. Ask again.');
+		return answer;
 	} catch (e) {
 		throw new Error(safeError(e));
 	}
@@ -157,4 +169,4 @@ function writeAiReport(dir, r) {
 	fs.writeFileSync(path.join(dir, 'ai-review.html'), html);
 }
 
-module.exports = { PROVIDERS, hasKey, aiReview, writeAiReport, htmlToText };
+module.exports = { PROVIDERS, hasKey, askAI, aiReview, writeAiReport, htmlToText };

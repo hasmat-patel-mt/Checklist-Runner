@@ -60,6 +60,20 @@ The runner opens at **http://127.0.0.1:4300**. Close the window to stop it. Afte
    - **Redesign checks**: for sites that replace an old site. **Live / old site link**: filled in from the project's `_config.yml → url`. The runner reads the live sitemap (or, when the live site blocks automated requests, the Wayback Machine copy of it) and lists every live page that has no new page and no 301 redirect in `vercel.json`.
    - **AI review** (off by default): Claude or Gemini reads the page you entered (one page, even on full-site runs) and lists spelling, grammar and client brief conflicts in an **AI review** tab. They are items to check; they never change PASS/FAIL or any wording. The page text and the client brief are sent to the AI company, so get approval first. For Gemini use a project with billing on: on the unpaid tier Google may use what you send.
 
+### Ask the checklist (chat)
+
+Click the chat button in the bottom-right corner of the start page. Ask about a rule or paste client feedback; **+** (or pasting) attaches up to 3 screenshots, and Enter sends. **⤢** opens the full chat page (`/chat`), which keeps your past chats in that browser (text only; delete them with ×). It answers from `PROJECT-STANDARDS.md`, the checklist and the project's recorded exceptions. It cannot approve exceptions or change files. It needs an API key.
+
+### Project exceptions
+
+Some projects need something a rule forbids, for example capitalized headings from the design. After the design or client confirms it, add `_ai-workflow/exceptions.json` to that project:
+
+```json
+[{ "rule": "CSS-06", "match": "capitalize", "reason": "Headings are capitalized in the design", "approvedBy": "Name", "date": "2026-12-02" }]
+```
+
+`rule`, `reason` and `approvedBy` are required; `match` limits it to problems containing that text. A covered failure shows as **Check** with the reason, never Pass. Exceptions apply only on a PC with the project folder, not online.
+
 ### API keys
 
 Keys are read from environment variables only. A provider without a key shows as "not set up".
