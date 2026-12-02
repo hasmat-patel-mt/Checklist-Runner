@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { askAI } = require('./ai-review');
 const { loadExceptions } = require('./exceptions');
+const { icon } = require('./icons');
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => {
@@ -68,7 +69,7 @@ const STARTERS = [
 const chatWidget = ({ hosted, options, full }) => `<style>
 #cb,#cb-open{--c-red:var(--red,#e70000);--c-soft:var(--graphite,#6a6a6a);--c-mono:var(--mono,"JetBrains Mono",ui-monospace,Consolas,monospace);font-family:var(--display,Switzer,"Segoe UI",system-ui,sans-serif)}
 #cb-open{position:fixed;right:20px;bottom:20px;z-index:50;display:flex;align-items:center;gap:10px;width:auto;margin:0;padding:12px 18px;border:0;border-radius:2px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:700;cursor:pointer}
-#cb-open i,.cb-title i{width:10px;height:10px;background:var(--c-red);display:block;flex:none}
+.cb-title i{width:10px;height:10px;background:var(--c-red);display:block;flex:none}
 #cb{position:fixed;right:20px;bottom:76px;z-index:50;width:min(420px,calc(100vw - 32px));height:min(600px,calc(100vh - 100px));display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid var(--hair);border-top:5px solid var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28);font-size:14px;line-height:1.55;text-align:left}
 #cb[hidden]{display:none}
 #cb *{box-sizing:border-box;letter-spacing:normal;text-transform:none}
@@ -76,10 +77,9 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb button,#cb select,#cb input,#cb textarea{font:inherit;color:inherit;margin:0;border-radius:0;min-width:0;min-height:0;width:auto;height:auto}
 #cb button{background:none;border:0;padding:0;cursor:pointer}
 .cb-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1.5px solid var(--ink)}
-.cb-title{display:flex;align-items:center;gap:8px;flex:1;margin:0;font-size:15px;font-weight:800}
+.cb-title{display:flex;align-items:center;gap:8px;flex:1;white-space:nowrap;margin:0;font-size:15px;font-weight:800}
 #cb #cb-ai{border:0;border-bottom:1.5px solid var(--hair);background:var(--paper);font-size:13px;font-weight:600;padding:2px 0}
 #cb-full{color:inherit;font-size:12px;font-weight:600;white-space:nowrap}
-#cb #cb-close{font-size:20px;line-height:1;padding:0 2px}
 .cb-extra{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--hair)}
 .cb-lab,#cb .cb-lab{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .cb-extra input{flex:1;border:0;background:transparent;padding:4px 0;font-family:var(--c-mono);font-size:12.5px}
@@ -113,16 +113,20 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb #cb-add{font-size:12.5px;font-weight:600;padding:6px 0}
 #cb #cb-send{background:var(--ink);color:var(--paper);font-size:13px;font-weight:700;padding:7px 18px}
 .cb-note{margin:0;padding:8px 16px 10px;font-size:11.5px;color:var(--c-soft)}
+.ph{flex:none;display:block}
+#cb-full,#cb #cb-add,#cb #cb-send,#cb .cb-pre button{display:flex;align-items:center;gap:6px}
+#cb #cb-close{display:flex;padding:4px}
+#cb .cb-pre button{justify-content:flex-end}
 @media print{#cb,#cb-open{display:none}}
 ${full ? '#cb-open,#cb-close,#cb-full{display:none!important}#cb{top:0;bottom:0;right:0;left:264px;width:auto;height:auto;border:0;border-top:5px solid var(--ink);box-shadow:none;font-size:15px;align-items:center}#cb>*{width:100%;max-width:760px}#cb .cb-compose{width:calc(100% - 32px);max-width:728px}.cb-intro{padding-top:8vh}.cb-intro h2{font-size:38px}@media (max-width:700px){#side{display:none}#cb{left:0}}' : ''}
 </style>
-<button type="button" id="cb-open" aria-expanded="false" aria-controls="cb"><i aria-hidden="true"></i>Ask the checklist</button>
+<button type="button" id="cb-open" aria-expanded="false" aria-controls="cb">${icon('chat-text')}Ask the checklist</button>
 <section id="cb" role="dialog" aria-label="Ask the checklist" ${full ? '' : 'hidden'}>
-<div class="cb-head"><p class="cb-title"><i aria-hidden="true"></i>Ask the checklist</p><select id="cb-ai" aria-label="AI">${options}</select><a id="cb-full" href="/chat" target="_blank">Full page</a><button type="button" id="cb-close" aria-label="Close chat">×</button></div>
+<div class="cb-head"><p class="cb-title"><i aria-hidden="true"></i>Ask the checklist</p><select id="cb-ai" aria-label="AI">${options}</select><a id="cb-full" href="/chat" target="_blank">${icon('arrows-out')}Full page</a><button type="button" id="cb-close" aria-label="Close chat">${icon('x')}</button></div>
 <label class="cb-extra"><span class="cb-lab">${hosted ? 'Password' : 'Project'}</span>${hosted ? '<input type="password" id="cb-pw" placeholder="Team password" autocomplete="off">' : '<input type="text" id="cb-project" placeholder="Folder path (optional)">'}</label>
 <div id="cb-log" aria-live="polite"><div class="cb-intro"><h2>What does the rule say?</h2><p>Ask about a checklist point, or paste what the client wrote.</p>${STARTERS.map(([k, q]) => '<button type="button" class="cb-start" data-ask="' + q.replace(/"/g, '&quot;') + '"><span class="cb-lab">' + k + '</span><span>' + q + '</span></button>').join('')}</div></div>
 <div id="cb-files"></div>
-<div class="cb-compose"><textarea id="cb-q" rows="2" maxlength="4000" aria-label="Your question" placeholder="Type your question"></textarea><div class="cb-bar"><button type="button" id="cb-add">+ Screenshot</button><input type="file" id="cb-file" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" id="cb-send" title="Enter sends, Shift+Enter adds a line">Send</button></div></div>
+<div class="cb-compose"><textarea id="cb-q" rows="2" maxlength="4000" aria-label="Your question" placeholder="Type your question"></textarea><div class="cb-bar"><button type="button" id="cb-add">${icon('image')}Screenshot</button><input type="file" id="cb-file" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" id="cb-send" title="Enter sends, Shift+Enter adds a line">Send${icon('arrow-up')}</button></div></div>
 <p class="cb-note">Messages and images go to the AI company. No passwords or keys. AI can be wrong.</p>
 </section>
 <script>
@@ -131,12 +135,13 @@ var $=function(i){return document.getElementById(i)},talk=[],pics=[],busy=false,
 function toggle(on){$('cb').hidden=!on;$('cb-open').setAttribute('aria-expanded',String(on));if(on){try{if($('cb-pw')&&!$('cb-pw').value)$('cb-pw').value=localStorage.getItem('cr-qapw')||''}catch(e){}$('cb-q').focus()}else $('cb-open').focus()}
 $('cb-open').onclick=function(){toggle($('cb').hidden)};$('cb-close').onclick=function(){toggle(false)};
 $('cb').addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('chats'))toggle(false)});
+var ICONS=${JSON.stringify({ copy: icon('copy'), trash: icon('trash') })};
 var WHO={user:'You',assistant:'Answer',error:'Not sent',wait:'Answer'};
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
 // Builds text nodes only, so nothing in a reply is ever run as HTML. String.fromCharCode(96) is a backtick.
 var TICK=String.fromCharCode(96),FENCE=TICK+TICK+TICK,INLINE=new RegExp('('+TICK+'[^'+TICK+']+'+TICK+'|[*][*][^*]+[*][*]|[A-Z][A-Z0-9]{1,4}-[0-9]{2})','g');
 function rich(box,text){text.split(FENCE).forEach(function(chunk,i){
-if(i%2){var code=chunk.slice(chunk.indexOf(String.fromCharCode(10))+1).trim(),w=el('div','cb-pre'),c=el('button','','Copy');c.type='button';c.onclick=function(){navigator.clipboard.writeText(code).then(function(){c.textContent='Copied'},function(){c.textContent='Select and copy'})};w.appendChild(c);w.appendChild(el('pre','',code));box.appendChild(w);return}
+if(i%2){var code=chunk.slice(chunk.indexOf(String.fromCharCode(10))+1).trim(),w=el('div','cb-pre'),c=el('button'),l=el('span','','Copy');c.type='button';c.innerHTML=ICONS.copy;c.appendChild(l);c.onclick=function(){navigator.clipboard.writeText(code).then(function(){l.textContent='Copied'},function(){l.textContent='Select and copy'})};w.appendChild(c);w.appendChild(el('pre','',code));box.appendChild(w);return}
 chunk.split(INLINE).forEach(function(t,j){if(!t)return;if(!(j%2))box.appendChild(document.createTextNode(t));else if(t.charAt(0)===TICK)box.appendChild(el('span','cb-code',t.slice(1,-1)));else if(t.charAt(0)==='*')box.appendChild(el('strong','',t.slice(2,-2)));else box.appendChild(el('span','cb-rule',t))})})}
 function fill(d,role,text){d.className='cb-m '+role;d.textContent='';d.appendChild(el('span','cb-who cb-lab',WHO[role]));var b=el('div','cb-body');if(role==='assistant')rich(b,text);else b.textContent=text;d.appendChild(b)}
 function show(role,text){var intro=document.querySelector('#cb-log .cb-intro');if(intro)intro.remove();var d=el('div');fill(d,role,text);$('cb-log').appendChild(d);$('cb-log').scrollTop=$('cb-log').scrollHeight;return d}
@@ -155,7 +160,7 @@ if($('chats')){
 var KEY='cr-chats',id=Date.now(),hello=$('cb-log').innerHTML;
 var load=function(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
 var store=function(l){try{localStorage.setItem(KEY,JSON.stringify(l.slice(0,30)))}catch(e){}};
-var list=function(){$('chats').textContent='';load().forEach(function(c){var row=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button');row.className='row';b.type=x.type='button';b.textContent=c.talk[0].text;b.title=c.talk[0].text;b.setAttribute('aria-current',String(c.id===id));x.textContent='×';x.setAttribute('aria-label','Delete chat');b.onclick=function(){open(c)};x.onclick=function(){if(busy||!confirm('Delete this chat?'))return;store(load().filter(function(y){return y.id!==c.id}));if(c.id===id)open();else list()};row.appendChild(b);row.appendChild(x);$('chats').appendChild(row)})};
+var list=function(){$('chats').textContent='';load().forEach(function(c){var row=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button');row.className='row';b.type=x.type='button';b.textContent=c.talk[0].text;b.title=c.talk[0].text;b.setAttribute('aria-current',String(c.id===id));x.innerHTML=ICONS.trash;x.title='Delete chat';x.setAttribute('aria-label','Delete chat');b.onclick=function(){open(c)};x.onclick=function(){if(busy||!confirm('Delete this chat?'))return;store(load().filter(function(y){return y.id!==c.id}));if(c.id===id)open();else list()};row.appendChild(b);row.appendChild(x);$('chats').appendChild(row)})};
 var open=function(c){if(busy)return;id=c?c.id:Date.now();talk=c?c.talk.slice():[];$('cb-log').innerHTML=hello;talk.forEach(function(m){show(m.role,m.text)});list();$('cb-q').focus()};
 saved=function(){store([{id:id,talk:talk}].concat(load().filter(function(y){return y.id!==id})));list()};
 $('new').onclick=function(){open()};
@@ -184,7 +189,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Switzer,"Se
 #side #new{background:var(--ink);color:var(--paper);font-weight:700;text-align:center;margin-bottom:22px}
 .hist{margin:0;padding-bottom:6px;border-bottom:1.5px solid var(--ink);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 #chats{display:flex;flex-direction:column}#chats:empty::after{content:"No saved chats yet.";padding-top:10px;color:var(--graphite)}
-.row{display:flex;flex:none;border-bottom:1px solid var(--hair)}#side .row button:first-child{flex:1;min-width:0}#side .row button:last-child{padding-left:10px;color:var(--graphite)}
+.row{display:flex;flex:none;border-bottom:1px solid var(--hair)}#side .row button:first-child{flex:1;min-width:0}#side .row button:last-child{display:flex;align-items:center;padding-left:10px;color:var(--graphite)}
 #side .row button[aria-current=true]{font-weight:700;box-shadow:inset 3px 0 var(--red);padding-left:10px}
 </style></head><body>
 <nav id="side" aria-label="Chats"><a href="/">← Checklist Runner</a><button type="button" id="new">New chat</button><p class="hist">Past chats</p><div id="chats"></div></nav>
