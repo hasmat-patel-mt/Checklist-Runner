@@ -5,7 +5,7 @@ if ! command -v node >/dev/null 2>&1; then
   read -r -p "Press Enter to close..." _
   exit 1
 fi
-if [ ! -d node_modules/playwright-core ] || [ ! -d node_modules/axe-core ] || [ ! -d node_modules/pdfjs-dist ] || [ ! -d node_modules/lighthouse ]; then
+if [ ! -d node_modules/playwright-core ] || [ ! -d node_modules/axe-core ] || [ ! -d node_modules/pdfjs-dist ] || [ ! -d node_modules/lighthouse ] || [ ! -d node_modules/@anthropic-ai/sdk ] || [ ! -d node_modules/@google/genai ]; then
   echo "Installing for first use..."
   npm install --no-audit --no-fund
 fi

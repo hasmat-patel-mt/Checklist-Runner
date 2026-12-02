@@ -34,6 +34,8 @@ vercel env add PAGESPEED_API_KEY production
 vercel deploy --prod
 ```
 
+AI review (optional): add `ANTHROPIC_API_KEY` and/or `GEMINI_API_KEY` the same way, marked **Sensitive**. It needs `QA_PASSWORD`; use a long one, because it protects your AI spending.
+
 Optional settings (`vercel env add …`): `HOSTED_MAX_PAGES` (pages per full-site run online, default 10).
 
 Or, with GitHub: push this folder to its **own** repo, then in vercel.com choose Add New → Project → import that repo, and add the same environment variables. Every push then redeploys.

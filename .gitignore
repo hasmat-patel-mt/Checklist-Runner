@@ -10,6 +10,7 @@ node_modules/
 checklist-runner/node_modules/
 .vercel/
 .env*
+!.env.example
 
 # System files
 Thumbs.db
