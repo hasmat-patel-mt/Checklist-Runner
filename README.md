@@ -11,6 +11,17 @@ A QA tool for Jekyll website projects. It checks a site against the project chec
 - Compares the new site with the live site
 - Runs PageSpeed on the landing page
 - Gives one results page with pass/fail for every checklist row, plus a PDF report
+- Validates HTML with the W3C validator (every checked page on a PC, first 10 online)
+- Supports approved [project exceptions](checklist-runner/README.md#project-exceptions), for example when the design needs something a rule forbids
+
+## AI features (optional)
+
+Need a Claude or Gemini API key. Without one, the rest of the tool works as before.
+
+- **AI review:** spelling, grammar and client brief conflicts on one page, listed for a person to check
+- **Ask the checklist:** a chat for rule and client feedback questions, with screenshot upload
+
+Get approval before sending client content to an AI company. See [API keys](checklist-runner/README.md#api-keys) for setup. Online, AI also needs the team password to be set.
 
 ## Run it on your PC
 
