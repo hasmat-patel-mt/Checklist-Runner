@@ -46,7 +46,7 @@ for (let i = 0; i < args.length; i++) {
   --pagespeed        Also run Google PageSpeed / Lighthouse (mobile + desktop)
   --pagespeed-pages <home|key|all>  Full site: landing page only (default), key pages (home + one per layout) or all
   --pagespeed-engine <auto|local|psi>  local = Lighthouse on this PC, psi = Google API (needs a key)
-  --pagespeed-key <key>         Google PageSpeed API key (or PAGESPEED_API_KEY / config "pagespeedKey")`);
+  --pagespeed-key <key>         Google PageSpeed API key (or PAGESPEED_API_KEY)`);
 		process.exit(0);
 	}
 }

@@ -5,6 +5,9 @@ checklist-runner/reports/
 **/*.pdf
 **/*.docx
 
+# Local keys and passwords: never upload
+**/.env*
+
 # PC-only installs and tools
 checklist-runner/node_modules/
 node_modules/

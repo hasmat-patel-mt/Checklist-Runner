@@ -11,9 +11,9 @@ const HELP = `Usage: node pagespeed.js --url <link> [--url <link> ...] [options]
   --urls <file>    Text file with one link per line
   --engine <e>     auto (default) | local | psi. local = Lighthouse on this PC
                    (no key, works for 127.0.0.1); psi = Google API (needs a key)
-  --key <key>      Google PageSpeed Insights API key (or set PAGESPEED_API_KEY,
-                   or "pagespeedKey" in checklist.config.json). The psi engine
-                   needs a key: Google's shared keyless quota is usually used up.
+  --key <key>      Google PageSpeed Insights API key (or set PAGESPEED_API_KEY).
+                   The psi engine needs a key: Google's shared keyless quota is
+                   usually used up.
   --runs <n>       Local engine: runs per page/device, median is used (default 3)
   --mobile-only / --desktop-only
   --out <folder>   Where to write pagespeed.html (default reports/<date>-pagespeed)
@@ -39,12 +39,8 @@ for (let i = 0; i < args.length; i++) {
 	else if (a === '--mobile-only') strategies = ['mobile'];
 	else if (a === '--desktop-only') strategies = ['desktop'];
 }
-let cfgKey;
-try {
-	cfgKey = JSON.parse(fs.readFileSync(path.join(__dirname, 'checklist.config.json'), 'utf8')).pagespeedKey;
-} catch (e) {}
 const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-runPageSpeed({ urls, engine, runs, key: key || process.env.PAGESPEED_API_KEY || cfgKey, strategies, out: out || path.join(__dirname, 'reports', stamp + '-pagespeed') })
+runPageSpeed({ urls, engine, runs, key: key || process.env.PAGESPEED_API_KEY, strategies, out: out || path.join(__dirname, 'reports', stamp + '-pagespeed') })
 	.then(({ files }) => {
 		console.log('\nDone. ' + files.tested + ' page(s) tested, ' + files.fails + ' result(s) below target, ' + files.nv + ' not verified.');
 		console.log('Report: ' + files.html);

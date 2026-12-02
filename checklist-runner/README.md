@@ -152,7 +152,7 @@ It writes `pagespeed.html` (plus `.md` and `.json`) into the same report folder,
 
 Engines:
 - **Lighthouse on this PC** (default when no key is set): the same engine as PageSpeed Insights, using your Chrome. Works for Local links too. Each page/device is run 3 times and the median is used; mobile Performance and TBT still move with PC load.
-- **Google PageSpeed API** (`--pagespeed-engine psi`): the official numbers, public links only (Vercel / live). Needs a free API key from Google Cloud (PageSpeed Insights API). Put it in the start page field, `PAGESPEED_API_KEY`, or `"pagespeedKey"` in `checklist.config.json`. The key is never written to reports.
+- **Google PageSpeed API** (`--pagespeed-engine psi`): the official numbers, public links only (Vercel / live). Needs a free API key from Google Cloud (PageSpeed Insights API). Put it in the start page field or the `PAGESPEED_API_KEY` environment variable (online: Vercel → Settings → Environment Variables). Never put keys in project files; they can end up on GitHub. The key is never written to reports.
 
 Targets: Performance ≥ 80 mobile / ≥ 90 desktop · Accessibility, Best Practices, SEO ≥ 95 · LCP ≤ 2.5 s · CLS ≤ 0.1 · TBT ≤ 200 ms. "Page is blocked from indexing" is ignored (expected on dev sites). Local-link results are marked *indicative* and don't count for PS-01/PS-02.
 

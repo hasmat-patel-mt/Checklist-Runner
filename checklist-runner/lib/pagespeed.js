@@ -407,14 +407,6 @@ async function runPageSpeed(opts) {
 	return { rows, files };
 }
 
-function configKey() {
-	try {
-		return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'checklist.config.json'), 'utf8')).pagespeedKey || '';
-	} catch (e) {
-		return '';
-	}
-}
-
 // Used by run.js and server.js after a checklist run. "This page": tests the checked page.
 // Full site: tests only the landing (home) page by default; --pagespeed-pages key|all on the
 // command line adds key pages (home + one per layout) or every page.
@@ -425,7 +417,7 @@ async function runPageSpeedForRun(result, opts, log) {
 	return runPageSpeed({
 		urls,
 		engine: opts.psEngine || 'auto',
-		key: opts.psKey || process.env.PAGESPEED_API_KEY || configKey(),
+		key: opts.psKey || process.env.PAGESPEED_API_KEY,
 		out: result.files.dir,
 		siteName: result.siteName,
 		projectKey: result.projectKey,
