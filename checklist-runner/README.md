@@ -81,7 +81,13 @@ Some projects need something a rule forbids, for example capitalized headings fr
 
 Keys are read from environment variables only. A provider without a key shows as "not set up".
 
-- **On your PC:** copy `.env.example` to `.env` in this folder, fill it in and restart. Git ignores `.env`.
+- **On your PC, each developer uses their own key:**
+  1. In this folder, copy `.env.example` to `.env`. If you already have a `.env`, edit it instead.
+  2. Add your key after `ANTHROPIC_API_KEY=` or `GEMINI_API_KEY=`.
+  3. Restart with `Start Checklist.bat`.
+
+  Git ignores `.env`, and your own account is billed for your use. A key already set as a Windows environment variable is used instead of the one in `.env`.
+- **Online:** the tool uses one shared key set in Vercel. Developers cannot enter their own key there.
 - **Online:** Vercel → project → Settings → Environment Variables. Add `ANTHROPIC_API_KEY` and/or `GEMINI_API_KEY`, mark them **Sensitive**, then redeploy. `QA_PASSWORD` must also be set, or AI review and chat stay off.
 - **Keep them safe:** use a separate key for this tool, set a spending limit, never paste a key into chat, code or screenshots, and replace it at once if it may have been seen. A `.env` file is plain text, so anyone using your PC account can read it.
 
