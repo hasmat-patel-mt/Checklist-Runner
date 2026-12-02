@@ -7,7 +7,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist node_modules\lighthouse (
+set NEED=
+if not exist node_modules\lighthouse set NEED=1
+if not exist node_modules\@anthropic-ai\sdk set NEED=1
+if not exist node_modules\@google\genai set NEED=1
+if defined NEED (
   echo Installing for first use...
   call npm install --no-audit --no-fund
 )

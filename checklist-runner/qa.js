@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require('./lib/env');
 // One command for the whole checklist:
 //   reachability check → checklist runner (+ production build) → live comparison (redesigns)
 //   → PageSpeed → checklist status table → Site QA PDF → summary + draft client message.

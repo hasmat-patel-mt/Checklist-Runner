@@ -58,6 +58,16 @@ The runner opens at **http://127.0.0.1:4300**. Close the window to stop it. Afte
    - **Test a production build** (on by default): runs `JEKYLL_ENV=production bundle exec jekyll build` into a temporary folder and reports build errors, warnings and working files that would be published. Needs Ruby and Bundler; on Windows it uses RubyInstaller's own `ruby.exe` (e.g. `C:Ruby32-x64in`), not the Microsoft Store shortcut. Set `"ruby"` in `checklist.config.json` (or `RUBY_EXE`) if Ruby is somewhere else.
    - **W3C HTML validation**: sends the page HTML to validator.w3.org. On your PC it validates every checked page, one per second or slower (choose "Every sitemap page" to cover the whole site); online only the first 10.
    - **Redesign checks**: for sites that replace an old site. **Live / old site link**: filled in from the project's `_config.yml → url`. The runner reads the live sitemap (or, when the live site blocks automated requests, the Wayback Machine copy of it) and lists every live page that has no new page and no 301 redirect in `vercel.json`.
+   - **AI review** (off by default): Claude or Gemini reads the page you entered (one page, even on full-site runs) and lists spelling, grammar and client brief conflicts in an **AI review** tab. They are items to check; they never change PASS/FAIL or any wording. The page text and the client brief are sent to the AI company, so get approval first. For Gemini use a project with billing on: on the unpaid tier Google may use what you send.
+
+### API keys
+
+Keys are read from environment variables only. A provider without a key shows as "not set up".
+
+- **On your PC:** copy `.env.example` to `.env` in this folder, fill it in and restart. Git ignores `.env`.
+- **Online:** Vercel → project → Settings → Environment Variables. Add `ANTHROPIC_API_KEY` and/or `GEMINI_API_KEY`, mark them **Sensitive**, then redeploy. `QA_PASSWORD` must also be set, or AI review stays off.
+- **Keep them safe:** use a separate key for this tool, set a spending limit, never paste a key into chat, code or screenshots, and replace it at once if it may have been seen. A `.env` file is plain text, so anyone using your PC account can read it.
+
 5. **Client brief (COB), required**: drop the COB on the upload box (.pdf, .docx, .txt or .md), or keep it in `../COB/<project folder name>/` (a COB already there counts). The runner checks the site's phone numbers, emails and addresses against it, because the COB has the client's latest details. Online, the COB is used for that run only and then deleted.
 6. **Recent reports → Clear** deletes every saved report folder in `reports/` (it asks first; it cannot be undone).
 7. Click **Run checklist**. The results page opens when the run finishes: verdict, every checklist row with ✓/✕, and tabs for pages, live comparison, PageSpeed and runner details. Use **Copy fix prompt**, then paste it into Claude Code in the project.

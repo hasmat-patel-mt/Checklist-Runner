@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require('./lib/env');
 const { run, DEFAULTS } = require('./lib/runner');
 
 const args = process.argv.slice(2);

@@ -149,8 +149,10 @@ function writeResultsPage(dir) {
 				.join('') +
 			'</ul>';
 	}
+	const aiHtml = readText(path.join(dir, 'ai-review.html'));
 	const tabs = [['list', 'Checklist', '']];
 	if (pagesHtml) tabs.push(['pages', 'Pages (' + pageList.length + ')', '']);
+	if (aiHtml) tabs.push(['ai', 'AI review', aiHtml]);
 	if (live) tabs.push(['live', 'Live comparison', live]);
 	if (ps) tabs.push(['ps', 'PageSpeed', ps]);
 	if (runner) tabs.push(['runner', 'Runner details', runner]);

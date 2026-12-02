@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require('./lib/env');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -40,6 +41,8 @@ const { runPageSpeedForRun } = require('./lib/pagespeed');
 const { buildStatus } = require('./lib/checklist-status');
 const { siteQaPdf } = require('./lib/pdf-report');
 const { writeResultsPage } = require('./lib/results-page');
+const { PROVIDERS, hasKey, aiReview, writeAiReport } = require('./lib/ai-review');
+const { readCob } = require('./lib/redesign');
 
 const { HOSTED, REPORTS_DIR: REPORTS } = require('./lib/browser');
 const jobs = new Map();
@@ -210,6 +213,9 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 <label class="opt"><input type="checkbox" name="external"><b>External links</b><small>Also tests links to other sites. Slower.</small></label>
 <label class="opt"><input type="checkbox" name="w3c"><b>W3C validation</b><small>Sends the page HTML to validator.w3.org. On your PC: every checked page. Online: first 10.</small></label>
 </div>
+<div class="f"><label class="lab" for="ai">AI review</label><select id="ai" name="ai"><option value="">Off</option>${Object.entries(PROVIDERS)
+	.map(([id, p]) => '<option value="' + id + '"' + (hasKey(id) && (!HOSTED || process.env.QA_PASSWORD) ? '>' + p.name : ' disabled>' + p.name + ' (not set up)') + '</option>')
+	.join('')}</select><span class="hint">Spelling, grammar and client brief conflicts, for the page above only. Sends that page’s text and the client brief to the AI company: get approval first.</span></div>
 <div class="sub local-only" id="psopts">
 <div class="f local-only"><label class="lab" for="psEngine">Engine</label><select id="psEngine" name="psEngine"><option value="auto">Google API if a key is set, otherwise Lighthouse on this PC</option><option value="local">Lighthouse on this PC (no key, works for local links)</option><option value="psi">Google PageSpeed API only (needs a key)</option></select></div>
 <div class="f local-only"><label class="lab" for="psKey">API key</label><input type="password" id="psKey" name="psKey" autocomplete="off" placeholder="Optional"><span class="hint">Only for the Google API engine. Stays in this browser; never written to reports.</span></div>
@@ -243,7 +249,7 @@ fin.addEventListener('change',function(){addFiles(fin.files);fin.value=''});
 ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('over')})});
 drop.addEventListener('drop',function(e){addFiles(e.dataTransfer.files)});
 function readFiles(){return Promise.all(picked.map(function(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res({name:f.name,data:String(r.result).split(',')[1]})};r.onerror=rej;r.readAsDataURL(f)})}))}
-document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();syncUrl();saveLinks();if(!ul.value){alert('Add the '+target()+' link first.');return}if(($('liveCompare').checked||$('redesign').checked)&&!$('live').value.trim()){alert('Add the Live link to compare with the live site.');return}var fd=new FormData(e.target);var body={url:ul.value,target:target(),path:$('path').value.trim()||'/',local:$('local').value.trim(),vercel:$('vercel').value.trim(),full:fd.get('scope')!=='page',sitemap:fd.get('scope')==='sitemap',project:fd.get('project'),external:!!fd.get('external'),w3c:!!fd.get('w3c'),prodBuild:!!fd.get('prodBuild'),redesign:!!fd.get('redesign'),liveCompare:!!fd.get('liveCompare'),pagespeed:!!fd.get('pagespeed'),psPages:fd.get('psPages'),psEngine:fd.get('psEngine'),psKey:$('psKey').value.trim(),live:$('live').value.trim(),cob:fd.get('cob')};try{localStorage.setItem('cr-pskey',$('psKey').value.trim())}catch(e){}
+document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();syncUrl();saveLinks();if(!ul.value){alert('Add the '+target()+' link first.');return}if(($('liveCompare').checked||$('redesign').checked)&&!$('live').value.trim()){alert('Add the Live link to compare with the live site.');return}var fd=new FormData(e.target);var body={url:ul.value,target:target(),path:$('path').value.trim()||'/',local:$('local').value.trim(),vercel:$('vercel').value.trim(),full:fd.get('scope')!=='page',sitemap:fd.get('scope')==='sitemap',project:fd.get('project'),external:!!fd.get('external'),w3c:!!fd.get('w3c'),ai:fd.get('ai'),prodBuild:!!fd.get('prodBuild'),redesign:!!fd.get('redesign'),liveCompare:!!fd.get('liveCompare'),pagespeed:!!fd.get('pagespeed'),psPages:fd.get('psPages'),psEngine:fd.get('psEngine'),psKey:$('psKey').value.trim(),live:$('live').value.trim(),cob:fd.get('cob')};try{localStorage.setItem('cr-pskey',$('psKey').value.trim())}catch(e){}
 if(!picked.length&&(HOSTED||!cobInFolder)){alert('Add the COB (client brief) first. The site’s phone, email and address are checked against it.');$('drop').scrollIntoView({block:'center'});return}
 var size=picked.reduce(function(a,f){return a+f.size},0);if(HOSTED&&size>3*1024*1024){alert('The COB files are too large to send online (over 3 MB). Save the COB as .docx or .txt, or run the checklist on your PC.');return}
 readFiles().then(function(files){body.files=files;if(body.sitemap)runSitemap(body);else start(body)})});
@@ -331,7 +337,11 @@ function pipeline(input, log) {
 	const cleanup = () => {
 		if (tempCob) fs.rmSync(tempCob, { recursive: true, force: true });
 	};
-	return run(opts, log).finally(cleanup).then(async (r) => {
+	// AI review is optional. Online it also needs a team password, so strangers cannot spend the key.
+	const ai = hasKey(input.ai) && (!HOSTED || process.env.QA_PASSWORD) ? input.ai : '';
+	let cobText = '';
+	const readBrief = ai ? readCob(opts.cob, () => {}).then((c) => (cobText = c.text)) : Promise.resolve();
+	return readBrief.then(() => run(opts, log)).finally(cleanup).then(async (r) => {
 			const rel = '/reports/' + encodeURIComponent(r.files.stamp) + '/';
 			const out = { state: 'done', report: rel + 'report.html', prompt: rel + 'fix-prompt.md', fails: r.files.fails, warns: r.files.warns, passed: r.files.passed };
 			if (input.liveCompare && input.live) {
@@ -363,6 +373,20 @@ function pipeline(input, log) {
 				} catch (e) {
 					log('PageSpeed failed: ' + e.message);
 				}
+			}
+			if (ai) {
+				log('');
+				log('AI review with ' + PROVIDERS[ai].name + ' (one page)');
+				let review;
+				try {
+					review = await aiReview({ provider: ai, url: input.url, cobText });
+					log('AI review: ' + review.findings.length + ' item(s) to check');
+				} catch (e) {
+					log('AI review failed: ' + e.message);
+					review = { provider: PROVIDERS[ai].name, model: PROVIDERS[ai].model(), url: input.url, findings: [], notes: [], error: e.message };
+				}
+				writeAiReport(r.files.dir, review);
+				out.ai = rel + 'ai-review.html';
 			}
 			try {
 				const st = buildStatus({ dir: r.files.dir, project: r.project });
@@ -435,6 +459,9 @@ const handler = ((req, res) => {
 			try {
 				input = typeof body === 'string' ? JSON.parse(body) : body || {};
 			} catch (e) {}
+			// Only this tool's own page may start a paid AI review: another website open in the
+			// same browser cannot send this content type to the runner.
+			if (!String(req.headers['content-type'] || '').startsWith('application/json')) input.ai = '';
 			if (HOSTED) {
 				// Online version: password, no local/project/COB features, one request returns everything
 				if (process.env.QA_PASSWORD && req.headers['x-qa-password'] !== process.env.QA_PASSWORD) {
@@ -462,7 +489,7 @@ const handler = ((req, res) => {
 				try {
 					const { r, out } = await pipeline(input, (m) => lines.push(m));
 					const files = {};
-					for (const f of ['results.html', 'report.html', 'checklist-status.html', 'checklist-status.md', 'fix-prompt.md', 'report.md', 'pagespeed.html', 'live-compare.html', 'site-qa-report.pdf']) {
+					for (const f of ['results.html', 'report.html', 'checklist-status.html', 'checklist-status.md', 'fix-prompt.md', 'report.md', 'pagespeed.html', 'live-compare.html', 'ai-review.html', 'site-qa-report.pdf']) {
 						const p = path.join(r.files.dir, f);
 						if (fs.existsSync(p)) files[f] = fs.readFileSync(p).toString('base64');
 					}

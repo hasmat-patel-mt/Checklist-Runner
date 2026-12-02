@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require('./lib/env');
 // Google PageSpeed report for one or more public pages (Vercel or live), mobile + desktop.
 const path = require('path');
 const fs = require('fs');

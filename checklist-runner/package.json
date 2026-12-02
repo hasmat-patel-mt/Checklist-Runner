@@ -8,6 +8,8 @@
     "check": "node run.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
+    "@google/genai": "3.6.1",
     "axe-core": "^4.14.1",
     "lighthouse": "12.8.2",
     "pdfjs-dist": "^4.10.38",
