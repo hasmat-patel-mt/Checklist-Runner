@@ -417,7 +417,7 @@ function pipeline(input, log) {
 // AI features work online only with a team password.
 const aiOn = (id) => hasKey(id) && (!HOSTED || !!process.env.QA_PASSWORD);
 const chatHtml = (render = chatWidget) =>
-	render({ hosted: HOSTED, options: Object.entries(PROVIDERS).map(([id, p]) => '<option value="' + (aiOn(id) ? id + '">' + p.name : '" disabled>' + p.name + ' (not set up)') + '</option>').join('') });
+	render({ hosted: HOSTED, options: (Object.keys(PROVIDERS).some(aiOn) ? '' : '<option value="" selected>AI not set up</option>') + Object.entries(PROVIDERS).map(([id, p]) => '<option value="' + (aiOn(id) ? id + '">' + p.name : '" disabled>' + p.name + ' (not set up)') + '</option>').join('') });
 
 const handler = ((req, res) => {
 	const u = new URL(req.url, 'http://localhost');

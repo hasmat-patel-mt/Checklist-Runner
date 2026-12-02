@@ -113,7 +113,7 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb #cb-add{font-size:12.5px;font-weight:600;padding:6px 0}
 #cb #cb-send{background:var(--ink);color:var(--paper);font-size:13px;font-weight:700;padding:7px 18px}
 .cb-note{margin:0;padding:8px 16px 10px;font-size:11.5px;color:var(--c-soft)}
-.ph{flex:none;display:block}
+.ph{flex:none;display:block;width:18px;height:18px}
 #cb-full,#cb #cb-add,#cb #cb-send,#cb .cb-pre button{display:flex;align-items:center;gap:6px}
 #cb #cb-close{display:flex;padding:4px}
 #cb .cb-pre button{justify-content:flex-end}
@@ -183,16 +183,16 @@ const chatPage = (o) => `<!doctype html><html lang="en"><head><meta charset="utf
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#151515;--ink:#f2f2f2;--hair:#2c2c2c;--field:#1d1d1d;--graphite:#b4b4b4;--red:#ff5a5a;color-scheme:dark}}
 body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Switzer,"Segoe UI",system-ui,sans-serif}
 #side{position:fixed;top:0;bottom:0;left:0;width:264px;box-sizing:border-box;padding:18px 16px;background:var(--field);border-right:1px solid var(--hair);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
-#side a{color:inherit;font-weight:700;text-decoration:none;margin-bottom:20px;flex:none}#side a:hover{text-decoration:underline}
+#side a{display:flex;align-items:center;gap:8px;line-height:20px;color:inherit;font-weight:700;text-decoration:none;margin-bottom:20px;flex:none}#side a:hover{text-decoration:underline}
 #side button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;padding:9px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none}
 #side button:focus-visible,#side a:focus-visible{outline:2px solid var(--red)}
-#side #new{background:var(--ink);color:var(--paper);font-weight:700;text-align:center;margin-bottom:22px}
+#side #new{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--paper);font-weight:700;text-align:center;margin-bottom:22px}
 .hist{margin:0;padding-bottom:6px;border-bottom:1.5px solid var(--ink);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 #chats{display:flex;flex-direction:column}#chats:empty::after{content:"No saved chats yet.";padding-top:10px;color:var(--graphite)}
 .row{display:flex;flex:none;border-bottom:1px solid var(--hair)}#side .row button:first-child{flex:1;min-width:0}#side .row button:last-child{display:flex;align-items:center;padding-left:10px;color:var(--graphite)}
 #side .row button[aria-current=true]{font-weight:700;box-shadow:inset 3px 0 var(--red);padding-left:10px}
 </style></head><body>
-<nav id="side" aria-label="Chats"><a href="/">← Checklist Runner</a><button type="button" id="new">New chat</button><p class="hist">Past chats</p><div id="chats"></div></nav>
+<nav id="side" aria-label="Chats"><a href="/">${icon('arrow-left')}Checklist Runner</a><button type="button" id="new">${icon('plus')}New chat</button><p class="hist">Past chats</p><div id="chats"></div></nav>
 ${chatWidget(Object.assign({}, o, { full: true }))}
 </body></html>`;
 
