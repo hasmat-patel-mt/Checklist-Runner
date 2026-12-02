@@ -10,7 +10,8 @@ const { run, sitemapUrls, DEFAULTS, projectInfo, listProjects, detectProject } =
 function readBody(req, cb) {
 	const parse = (b) => {
 		try {
-			return typeof b === 'string' ? JSON.parse(b || '{}') : b || {};
+			const v = typeof b === 'string' ? JSON.parse(b || '{}') : b;
+			return v && typeof v === 'object' ? v : {};
 		} catch (e) {
 			return {};
 		}

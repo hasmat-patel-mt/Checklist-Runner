@@ -43,7 +43,10 @@ async function chatAnswer({ provider, messages, images, project, ask }) {
 	const talk = (Array.isArray(messages) ? messages : [])
 		.slice(-8)
 		.map((m) => (m && m.role === 'assistant' ? 'Assistant: ' : 'Developer: ') + String((m && m.text) || '').slice(0, 4000));
-	if (!talk.length) throw new Error('Type a question.');
+	const last = Array.isArray(messages) && messages[messages.length - 1];
+	if (!last || !String(last.text || '').trim()) throw new Error('Type a question.');
+	project = String(project || '').trim().replace(/^"(.*)"$/, '$1');
+	if (project && !fs.existsSync(project)) throw new Error('Project folder not found. Check the path or clear it.');
 	const reported = project ? read(path.join(project, '_ai-workflow', 'client-reported.json')) : '';
 	const exceptions = loadExceptions(project).list;
 	const prompt = [
@@ -117,16 +120,39 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb-full,#cb #cb-add,#cb #cb-send,#cb .cb-pre button{display:flex;align-items:center;gap:6px}
 #cb #cb-close{display:flex;padding:4px}
 #cb .cb-pre button{justify-content:flex-end}
+#cb #cb-ai[hidden]{display:none}
+#cb-switch{display:flex;flex:none}
+#cb #cb-switch button{font-size:12px;font-weight:700;padding:6px 10px;border:1.5px solid var(--hair);margin-left:-1.5px;transition:background-color .15s,color .15s,border-color .15s}
+#cb #cb-switch button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+#cb #cb-switch button:disabled{opacity:.45;cursor:not-allowed}
+#cb #cb-switch .cb-setup{display:flex;align-items:center;gap:7px}.cb-setup::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c-red)}
+#cb #cb-switch .cb-setup:hover,#cb #cb-switch .cb-setup[aria-expanded=true]{border-color:var(--ink)}
+#cb #cb-full,#cb #cb-close{display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;flex:none;transition:background-color .15s}
+#cb #cb-full:hover,#cb #cb-close:hover{background:var(--field)}
+#cb-help{padding:10px 16px;background:var(--field);border-bottom:1px solid var(--hair);border-left:3px solid var(--c-red);font-size:13px}#cb-help ol{margin:6px 0 0;padding-left:18px}#cb-help[hidden]{display:none}
+#cb .cb-start{display:grid;grid-template-columns:1fr 18px;column-gap:12px;align-items:center;padding:12px 8px;margin:0 -8px;width:calc(100% + 16px);transition:background-color .15s,box-shadow .15s}
+.cb-start span{grid-column:1}.cb-start .ph{grid-column:2;grid-row:1/3;transform:rotate(90deg);opacity:.35;transition:transform .18s ease,opacity .18s}
+#cb .cb-start:hover,#cb .cb-start:focus-visible{background:var(--field);box-shadow:inset 3px 0 var(--c-red)}
+.cb-start:hover span:last-of-type{text-decoration:none}
+.cb-start:hover .ph,.cb-start:focus-visible .ph{opacity:1;transform:translateX(3px) rotate(90deg)}
+#cb .cb-start:active{background:var(--hair)}
+@media (prefers-reduced-motion:reduce){#cb *{transition:none!important}}
+#cb #cb-send:disabled{opacity:.4;cursor:not-allowed}
+#cb-warn{margin:0 16px 8px;padding:6px 10px;border-left:3px solid var(--c-red);background:var(--field);font-size:12.5px}#cb-warn[hidden]{display:none}
+#cb.drop .cb-compose{border:1.5px dashed var(--c-red)}
+${full ? '' : '@media (max-width:500px),(max-height:520px){#cb{top:0;right:0;bottom:0;left:0;width:auto;height:auto}}'}
 @media print{#cb,#cb-open{display:none}}
-${full ? '#cb-open,#cb-close,#cb-full{display:none!important}#cb{top:0;bottom:0;right:0;left:264px;width:auto;height:auto;border:0;border-top:5px solid var(--ink);box-shadow:none;font-size:15px;align-items:center}#cb>*{width:100%;max-width:760px}#cb .cb-compose{width:calc(100% - 32px);max-width:728px}.cb-intro{padding-top:8vh}.cb-intro h2{font-size:38px}@media (max-width:700px){#side{display:none}#cb{left:0}}' : ''}
+${full ? '#cb-open,#cb-close,#cb-full{display:none!important}#cb{top:0;bottom:0;right:0;left:264px;width:auto;height:auto;border:0;border-top:5px solid var(--ink);box-shadow:none;font-size:15px;align-items:center}#cb>*{width:100%;max-width:760px}#cb .cb-compose{width:calc(100% - 32px);max-width:728px}.cb-intro{padding-top:8vh}.cb-intro h2{font-size:38px}@media (max-width:700px){#side{right:0;bottom:auto;width:auto;height:56px;padding:10px 16px;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--hair)}#side a{margin:0}#side #new{margin:0;padding:8px 14px}#side .hist,#chats{display:none}#cb{left:0;top:57px}.cb-intro h2{font-size:28px}}' : ''}
 </style>
 <button type="button" id="cb-open" aria-expanded="false" aria-controls="cb">${icon('chat-text')}Ask the checklist</button>
 <section id="cb" role="dialog" aria-label="Ask the checklist" ${full ? '' : 'hidden'}>
-<div class="cb-head"><p class="cb-title"><i aria-hidden="true"></i>Ask the checklist</p><select id="cb-ai" aria-label="AI">${options}</select><a id="cb-full" href="/chat" target="_blank">${icon('arrows-out')}Full page</a><button type="button" id="cb-close" aria-label="Close chat">${icon('x')}</button></div>
+<div class="cb-head"><p class="cb-title"><i aria-hidden="true"></i>Ask the checklist</p><select id="cb-ai" aria-label="AI" hidden>${options}</select><div id="cb-switch"></div><a id="cb-full" href="/chat" target="_blank" title="Open full page" aria-label="Open full page">${icon('arrows-out')}</a><button type="button" id="cb-close" aria-label="Close chat">${icon('x')}</button></div>
 <label class="cb-extra"><span class="cb-lab">${hosted ? 'Password' : 'Project'}</span>${hosted ? '<input type="password" id="cb-pw" placeholder="Team password" autocomplete="off">' : '<input type="text" id="cb-project" placeholder="Folder path (optional)">'}</label>
-<div id="cb-log" aria-live="polite"><div class="cb-intro"><h2>What does the rule say?</h2><p>Ask about a checklist point, or paste what the client wrote.</p>${STARTERS.map(([k, q]) => '<button type="button" class="cb-start" data-ask="' + q.replace(/"/g, '&quot;') + '"><span class="cb-lab">' + k + '</span><span>' + q + '</span></button>').join('')}</div></div>
+<div id="cb-help" hidden><b>Turn on AI answers</b><ol>${hosted ? '<li>In Vercel, add ANTHROPIC_API_KEY or GEMINI_API_KEY.</li><li>Make sure QA_PASSWORD is set.</li><li>Redeploy.</li>' : '<li>Copy .env.example to .env in checklist-runner.</li><li>Add your Claude or Gemini key.</li><li>Restart the runner.</li>'}</ol></div>
+<div id="cb-log" aria-live="polite"><div class="cb-intro"><h2>What does the rule say?</h2><p>Ask about a checklist point, or paste what the client wrote.</p>${STARTERS.map(([k, q]) => '<button type="button" class="cb-start" data-ask="' + q.replace(/"/g, '&quot;') + '"><span class="cb-lab">' + k + '</span><span>' + q + '</span>' + icon('arrow-up') + '</button>').join('')}</div></div>
+<p id="cb-warn" role="alert" hidden></p>
 <div id="cb-files"></div>
-<div class="cb-compose"><textarea id="cb-q" rows="2" maxlength="4000" aria-label="Your question" placeholder="Type your question"></textarea><div class="cb-bar"><button type="button" id="cb-add">${icon('image')}Screenshot</button><input type="file" id="cb-file" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" id="cb-send" title="Enter sends, Shift+Enter adds a line">Send${icon('arrow-up')}</button></div></div>
+<div class="cb-compose"><textarea id="cb-q" rows="2" maxlength="4000" aria-label="Your question" placeholder="Type or paste. Drop a screenshot here."></textarea><div class="cb-bar"><button type="button" id="cb-add">${icon('image')}Screenshot</button><input type="file" id="cb-file" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" id="cb-send" title="Enter sends, Shift+Enter adds a line">Send${icon('arrow-up')}</button></div></div>
 <p class="cb-note">Messages and images go to the AI company. No passwords or keys. AI can be wrong.</p>
 </section>
 <script>
@@ -145,28 +171,38 @@ if(i%2){var code=chunk.slice(chunk.indexOf(String.fromCharCode(10))+1).trim(),w=
 chunk.split(INLINE).forEach(function(t,j){if(!t)return;if(!(j%2))box.appendChild(document.createTextNode(t));else if(t.charAt(0)===TICK)box.appendChild(el('span','cb-code',t.slice(1,-1)));else if(t.charAt(0)==='*')box.appendChild(el('strong','',t.slice(2,-2)));else box.appendChild(el('span','cb-rule',t))})})}
 function fill(d,role,text){d.className='cb-m '+role;d.textContent='';d.appendChild(el('span','cb-who cb-lab',WHO[role]));var b=el('div','cb-body');if(role==='assistant')rich(b,text);else b.textContent=text;d.appendChild(b)}
 function show(role,text){var intro=document.querySelector('#cb-log .cb-intro');if(intro)intro.remove();var d=el('div');fill(d,role,text);$('cb-log').appendChild(d);$('cb-log').scrollTop=$('cb-log').scrollHeight;return d}
-function thumbs(){$('cb-files').textContent='';pics.forEach(function(p,i){var b=document.createElement('button'),im=document.createElement('img'),x=document.createElement('span');b.type='button';b.setAttribute('aria-label','Remove '+p.name);im.src=p.url;im.alt='';x.textContent='×';b.appendChild(im);b.appendChild(x);b.onclick=function(){pics.splice(i,1);thumbs()};$('cb-files').appendChild(b)})}
-function addFiles(list){Array.prototype.forEach.call(list,function(f){if(!/^image.(png|jpeg|webp)$/.test(f.type))return;var r=new FileReader();r.onload=function(){var url=String(r.result),data=url.split(',')[1];var total=pics.reduce(function(n,p){return n+p.data.length},data.length);if(pics.length>=3||total>4*1024*1024){alert('Attach up to 3 images, 3 MB in total.');return}pics.push({name:f.name,type:f.type,data:data,url:url});thumbs()};r.readAsDataURL(f)})}
+function thumbs(){$('cb-files').textContent='';pics.forEach(function(p,i){var b=document.createElement('button'),im=document.createElement('img'),x=document.createElement('span');b.type='button';b.setAttribute('aria-label','Remove '+p.name);im.src=p.url;im.alt='';x.textContent='×';b.appendChild(im);b.appendChild(x);b.onclick=function(){pics.splice(i,1);thumbs()};$('cb-files').appendChild(b)});sync()}
+function warn(t){$('cb-warn').textContent=t;$('cb-warn').hidden=!t}
+function addFiles(list){warn('');Array.prototype.forEach.call(list,function(f){if(!/^image.(png|jpeg|webp)$/.test(f.type)){warn('Only PNG, JPG or WebP images can be attached.');return}var r=new FileReader();r.onload=function(){var url=String(r.result),data=url.split(',')[1];var total=pics.reduce(function(n,p){return n+p.data.length},data.length);if(pics.length>=3||total>4*1024*1024){warn('Attach up to 3 images, 3 MB in total.');return}pics.push({name:f.name,type:f.type,data:data,url:url});thumbs()};r.readAsDataURL(f)})}
 $('cb-add').onclick=function(){$('cb-file').click()};$('cb-file').onchange=function(){addFiles(this.files);this.value=''};
-$('cb-q').addEventListener('paste',function(e){if(e.clipboardData&&e.clipboardData.files.length){e.preventDefault();addFiles(e.clipboardData.files)}});
-function send(){var q=$('cb-q').value.trim();if(busy||(!q&&!pics.length))return;if(!$('cb-ai').value){show('error','No AI key is set up yet. See "API keys" in the README.');return}
+var hasFiles=function(e){return e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>-1};
+$('cb').addEventListener('dragover',function(e){if(hasFiles(e)){e.preventDefault();$('cb').classList.add('drop')}});
+$('cb').addEventListener('dragleave',function(e){if(!$('cb').contains(e.relatedTarget))$('cb').classList.remove('drop')});
+$('cb').addEventListener('drop',function(e){if(hasFiles(e)){e.preventDefault();$('cb').classList.remove('drop');addFiles(e.dataTransfer.files)}});
+$('cb-q').addEventListener('paste',function(e){if(e.clipboardData&&e.clipboardData.files.length&&!e.clipboardData.getData('text/plain')){e.preventDefault();addFiles(e.clipboardData.files)}});
+function sync(){var t=$('cb-q');$('cb-send').disabled=busy||(!t.value.trim()&&!pics.length);t.style.height='auto';if(t.scrollHeight)t.style.height=Math.min(t.scrollHeight,140)+'px'}
+function send(preset){var q=(preset||$('cb-q').value).trim();if(busy||(!q&&!pics.length))return;if(!$('cb-ai').value){show('error','No AI key is set up yet. See "API keys" in the README.');return}
 if(!q)q='What does this screenshot show about the checklist?';
-var sent=pics.slice();talk.push({role:'user',text:q});show('user',q+(sent.length?' ['+sent.length+' image(s) attached]':''));$('cb-q').value='';pics=[];thumbs();busy=true;var wait=show('wait','Reading the checklist');
+var sent=pics.slice();talk.push({role:'user',text:q});show('user',q+(sent.length?' ['+sent.length+' image(s) attached]':''));if(!preset)$('cb-q').value='';busy=true;pics=[];thumbs();var wait=show('wait','Reading the checklist');
 var h={'content-type':'application/json'};if($('cb-pw'))h['x-qa-password']=$('cb-pw').value;
-fetch('/ask',{method:'POST',headers:h,body:JSON.stringify({provider:$('cb-ai').value,messages:talk,images:sent.map(function(p){return{type:p.type,data:p.data}}),project:$('cb-project')?$('cb-project').value.trim():''})}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);fill(wait,'assistant',j.answer);talk.push({role:'assistant',text:j.answer});saved()}).catch(function(e){fill(wait,'error',e.message+' Your question is back in the box.');talk.pop();$('cb-q').value=q;pics=sent;thumbs()}).then(function(){busy=false;$('cb-log').scrollTop=$('cb-log').scrollHeight})}
-$('cb-send').onclick=send;
-$('cb-log').addEventListener('click',function(e){var b=e.target.closest('[data-ask]');if(b){$('cb-q').value=b.getAttribute('data-ask');$('cb-q').focus()}});
+fetch('/ask',{method:'POST',headers:h,body:JSON.stringify({provider:$('cb-ai').value,messages:talk,images:sent.map(function(p){return{type:p.type,data:p.data}}),project:$('cb-project')?$('cb-project').value.trim():''})}).then(function(r){return r.json().catch(function(){throw new Error(r.status===413?'That message is too large. Remove a screenshot.':'The server did not answer properly ('+r.status+').')})},function(){throw new Error('Could not reach the runner. Check that it is still running.')}).then(function(j){if(j.error)throw new Error(j.error);fill(wait,'assistant',j.answer);talk.push({role:'assistant',text:j.answer});saved()}).catch(function(e){var back=!$('cb-q').value.trim();fill(wait,'error',e.message+(back?' Your question is back in the box.':''));talk.pop();if(back)$('cb-q').value=q;pics=sent.concat(pics).slice(0,3);thumbs()}).then(function(){busy=false;sync();var log=$('cb-log');log.scrollTop+=wait.getBoundingClientRect().top-log.getBoundingClientRect().top})}
+$('cb-send').onclick=function(){send()};$('cb-q').addEventListener('input',sync);
+(function(){var box=$('cb-switch'),sel=$('cb-ai'),all=Array.prototype.filter.call(sel.options,function(o){return o.textContent!=='AI not set up'}),ready=all.filter(function(o){return !o.disabled});
+if(!ready.length){var b=el('button','cb-setup','Set up AI');b.type='button';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','cb-help');b.onclick=function(){$('cb-help').hidden=!$('cb-help').hidden;b.setAttribute('aria-expanded',String(!$('cb-help').hidden))};box.appendChild(b);return}
+sel.value=ready[0].value;all.forEach(function(o){var b=el('button','',o.textContent.replace(' (not set up)',''));b.type='button';b.disabled=o.disabled;b.title=o.disabled?o.textContent:'Answer with '+o.textContent;b.setAttribute('aria-pressed',String(o.value===sel.value&&!o.disabled));b.onclick=function(){sel.value=o.value;Array.prototype.forEach.call(box.children,function(x){x.setAttribute('aria-pressed',String(x===b))})};box.appendChild(b)})})();
+$('cb-log').addEventListener('click',function(e){var b=e.target.closest('[data-ask]');if(b){if($('cb-ai').value)send(b.getAttribute('data-ask'));else{if(!$('cb-q').value.trim())$('cb-q').value=b.getAttribute('data-ask');sync();$('cb-help').hidden=false;var s=document.querySelector('.cb-setup');if(s)s.setAttribute('aria-expanded','true');$('cb-q').focus()}}});
 if($('chats')){
 var KEY='cr-chats',id=Date.now(),hello=$('cb-log').innerHTML;
-var load=function(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+var load=function(){try{return JSON.parse(localStorage.getItem(KEY)).filter(function(c){return c&&c.talk&&c.talk[0]&&c.talk[0].text})}catch(e){return[]}};
 var store=function(l){try{localStorage.setItem(KEY,JSON.stringify(l.slice(0,30)))}catch(e){}};
 var list=function(){$('chats').textContent='';load().forEach(function(c){var row=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button');row.className='row';b.type=x.type='button';b.textContent=c.talk[0].text;b.title=c.talk[0].text;b.setAttribute('aria-current',String(c.id===id));x.innerHTML=ICONS.trash;x.title='Delete chat';x.setAttribute('aria-label','Delete chat');b.onclick=function(){open(c)};x.onclick=function(){if(busy||!confirm('Delete this chat?'))return;store(load().filter(function(y){return y.id!==c.id}));if(c.id===id)open();else list()};row.appendChild(b);row.appendChild(x);$('chats').appendChild(row)})};
-var open=function(c){if(busy)return;id=c?c.id:Date.now();talk=c?c.talk.slice():[];$('cb-log').innerHTML=hello;talk.forEach(function(m){show(m.role,m.text)});list();$('cb-q').focus()};
+var open=function(c){if(busy)return;id=c?c.id:Date.now();talk=c?c.talk.slice():[];$('cb-log').innerHTML=hello;talk.forEach(function(m){show(m.role,m.text)});warn('');list();$('cb-q').focus()};
 saved=function(){store([{id:id,talk:talk}].concat(load().filter(function(y){return y.id!==id})));list()};
 $('new').onclick=function(){open()};
 if($('cb-pw'))try{$('cb-pw').value=localStorage.getItem('cr-qapw')||''}catch(e){}
 list();$('cb-q').focus();
 }
+sync();
 $('cb-q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
 })();
 </script>`;
