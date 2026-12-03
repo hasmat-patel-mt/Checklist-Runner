@@ -38,7 +38,7 @@ function checkImages(images) {
 	return list;
 }
 
-async function chatAnswer({ provider, messages, images, project, ask }) {
+async function chatAnswer({ provider, messages, images, project, apiKey, ask }) {
 	const pictures = checkImages(images);
 	const talk = (Array.isArray(messages) ? messages : [])
 		.slice(-8)
@@ -57,7 +57,7 @@ async function chatAnswer({ provider, messages, images, project, ask }) {
 		'<conversation>\n' + talk.join('\n\n') + '\n</conversation>',
 		'Answer the last Developer message.',
 	].join('\n\n');
-	return askAI({ provider, system: SYSTEM, prompt, images: pictures, ask });
+	return askAI({ provider, system: SYSTEM, prompt, images: pictures, apiKey, ask });
 }
 
 // The floating chat button and panel added to the start page. Uses the page's own colours.
@@ -69,9 +69,10 @@ const STARTERS = [
 	['Before handover', 'What must pass before handover?', 'What must pass before I hand this project to the client?'],
 ];
 
-const chatWidget = ({ hosted, options, full }) => `<style>
+const chatWidget = ({ hosted, canKey, ai, full }) => `<style>
 #cb,#cb-open{--c-red:var(--red,#e70000);--c-soft:var(--graphite,#6a6a6a);--c-mono:var(--mono,"JetBrains Mono",ui-monospace,Consolas,monospace);font-family:var(--display,Switzer,"Segoe UI",system-ui,sans-serif)}
 #cb-open{position:fixed;right:20px;bottom:20px;z-index:50;display:flex;align-items:center;gap:10px;width:auto;margin:0;padding:12px 18px;border:0;border-radius:2px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:700;cursor:pointer}
+#cb-open .ph{width:24px;height:24px;color:var(--c-red)}
 .cb-title i{width:10px;height:10px;background:var(--c-red);display:block;flex:none}
 #cb{position:fixed;right:20px;bottom:76px;z-index:50;width:min(420px,calc(100vw - 32px));height:min(600px,calc(100vh - 100px));display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid var(--hair);border-top:5px solid var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28);font-size:14px;line-height:1.55;text-align:left}
 #cb[hidden]{display:none}
@@ -81,7 +82,6 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb button{background:none;border:0;padding:0;cursor:pointer}
 .cb-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1.5px solid var(--ink)}
 .cb-title{display:flex;align-items:center;gap:8px;flex:1;white-space:nowrap;margin:0;font-size:15px;font-weight:800}
-#cb #cb-ai{border:0;border-bottom:1.5px solid var(--hair);background:var(--paper);font-size:13px;font-weight:600;padding:2px 0}
 #cb-full{color:inherit;font-size:12px;font-weight:600;white-space:nowrap}
 .cb-extra{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--hair)}
 .cb-lab,#cb .cb-lab{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
@@ -121,16 +121,33 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb-full,#cb #cb-add,#cb #cb-send,#cb .cb-pre button{display:flex;align-items:center;gap:6px}
 #cb #cb-close{display:flex;padding:4px}
 #cb .cb-pre button{justify-content:flex-end}
-#cb #cb-ai[hidden]{display:none}
 #cb-switch{display:flex;flex:none}
 #cb #cb-switch button{font-size:12px;font-weight:700;padding:6px 10px;border:1.5px solid var(--hair);margin-left:-1.5px;transition:background-color .15s,color .15s,border-color .15s}
 #cb #cb-switch button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-#cb #cb-switch button:disabled{opacity:.45;cursor:not-allowed}
+#cb #cb-switch button.cb-none{opacity:.45}
 #cb #cb-switch .cb-setup{display:flex;align-items:center;gap:7px}.cb-setup::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c-red)}
-#cb #cb-switch .cb-setup:hover,#cb #cb-switch .cb-setup[aria-expanded=true]{border-color:var(--ink)}
+#cb #cb-switch .cb-setup:hover{border-color:var(--ink)}
 #cb #cb-full,#cb #cb-close{display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;flex:none;transition:background-color .15s}
 #cb #cb-full:hover,#cb #cb-close:hover{background:var(--field)}
-#cb-help{padding:10px 16px;background:var(--field);border-bottom:1px solid var(--hair);border-left:3px solid var(--c-red);font-size:13px}#cb-help ol{margin:6px 0 0;padding-left:18px}#cb-help[hidden]{display:none}
+#cb-keys{box-sizing:border-box;width:min(400px,calc(100vw - 32px));padding:0;border:1px solid var(--hair);border-top:5px solid var(--ink);background:var(--paper);color:var(--ink);font:14px/1.5 var(--display,Switzer,"Segoe UI",system-ui,sans-serif);text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#cb-keys::backdrop{background:rgba(0,0,0,.55)}
+#cb-keys *{box-sizing:border-box;letter-spacing:normal;text-transform:none}
+#cb-keys form{margin:0;padding:16px 20px 20px;display:block}
+#cb-keys p{margin:8px 0 14px}
+#cb-keys .k-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cb-keys h2{margin:0;padding:0;border:0;font-size:18px;font-weight:800}
+#cb-keys label{display:block;margin:0 0 4px;padding:0;font-size:12px;font-weight:700}
+#cb-keys select,#cb-keys input{display:block;width:100%;height:auto;margin:0 0 14px;padding:9px 10px;border:1.5px solid var(--hair);border-radius:0;background:var(--field);color:inherit;font:inherit}
+#cb-keys button{width:auto;height:auto;min-height:0;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:6px}
+#cb-keys :focus-visible{outline:2px solid var(--red,#e70000);outline-offset:2px}
+#cb-keys a{color:inherit}
+#cb-keys .k-how{margin:0 0 4px;font-size:12px;font-weight:700}#cb-keys .k-steps{margin:0 0 14px;padding:0 0 0 18px;font-size:12.5px;overflow-wrap:anywhere}#cb-keys .k-steps li{margin:0 0 2px;list-style:decimal}
+#cb-keys{max-height:calc(100vh - 24px);overflow-y:auto}
+#cb-keys .k-bar{display:flex;justify-content:flex-end;gap:8px}
+#cb-keys #cb-keysave{background:var(--ink);color:var(--paper);padding:9px 18px}
+#cb-keys #cb-keysave:disabled{opacity:.4;cursor:not-allowed}
+#cb-keys #cb-keymsg{padding:6px 10px;border-left:3px solid var(--red,#e70000);background:var(--field);font-size:13px}
+#cb-keys [hidden]{display:none}
 #cb .cb-start{display:grid;grid-template-columns:1fr 18px;column-gap:12px;align-items:center;padding:12px 8px;margin:0 -8px;width:calc(100% + 16px);transition:background-color .15s,box-shadow .15s}
 .cb-start span{grid-column:1}.cb-start .ph{grid-column:2;grid-row:1/3;transform:rotate(90deg);opacity:.35;transition:transform .18s ease,opacity .18s}
 #cb .cb-start:hover,#cb .cb-start:focus-visible{background:var(--field);box-shadow:inset 3px 0 var(--c-red)}
@@ -148,20 +165,33 @@ ${full ? '' : '@media (max-width:500px),(max-height:520px){#cb{top:0;right:0;bot
 @media print{#cb,#cb-open{display:none}}
 ${full ? '#cb-open,#cb-close,#cb-full{display:none!important}#cb{top:0;bottom:0;right:0;left:264px;width:auto;height:auto;border:0;border-top:5px solid var(--ink);box-shadow:none;font-size:15px;align-items:center}#cb>*{width:100%;max-width:760px}#cb .cb-compose{width:calc(100% - 32px);max-width:728px}.cb-intro{padding-top:8vh}.cb-intro h2{font-size:38px}@media (max-width:700px){#side{right:0;bottom:auto;width:auto;height:56px;padding:10px 16px;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--hair)}#side a{margin:0}#side #new{margin:0;padding:8px 14px}#side .hist,#chats{display:none}#cb{left:0;top:57px}.cb-intro h2{font-size:28px}}' : ''}
 </style>
-<button type="button" id="cb-open" aria-expanded="false" aria-controls="cb">${icon('chat-text')}Ask the checklist</button>
+<button type="button" id="cb-open" aria-expanded="false" aria-controls="cb">${icon('chat-text-fill')}Ask the checklist</button>
 <section id="cb" role="dialog" aria-label="Ask the checklist" ${full ? '' : 'hidden'}>
-<div class="cb-head"><p class="cb-title"><i aria-hidden="true"></i>Ask the checklist</p><select id="cb-ai" aria-label="AI" hidden>${options}</select><div id="cb-switch"></div><a id="cb-full" href="/chat" target="_blank" title="Open full page" aria-label="Open full page">${icon('arrows-out')}</a><button type="button" id="cb-close" aria-label="Close chat">${icon('x')}</button></div>
+<div class="cb-head"><p class="cb-title"><i aria-hidden="true"></i>Ask the checklist</p><div id="cb-switch"></div><a id="cb-full" href="/chat" target="_blank" rel="opener" title="Open full page" aria-label="Open full page">${icon('arrows-out')}</a><button type="button" id="cb-close" aria-label="Close chat">${icon('x')}</button></div>
 <label class="cb-extra"><span class="cb-lab">${hosted ? 'Password' : 'Project'}</span>${hosted ? '<input type="password" id="cb-pw" placeholder="Team password" autocomplete="off">' : '<input type="text" id="cb-project" placeholder="Folder path (optional)">'}</label>
-<div id="cb-help" hidden><b>Turn on AI answers</b><ol>${hosted ? '<li>In Vercel, add ANTHROPIC_API_KEY or GEMINI_API_KEY.</li><li>Make sure QA_PASSWORD is set.</li><li>Redeploy.</li>' : '<li>Copy .env.example to .env in checklist-runner.</li><li>Add your Claude or Gemini key.</li><li>Restart the runner.</li>'}</ol></div>
-<div id="cb-log" aria-live="polite"><div class="cb-intro"><h2>What does the rule say?</h2><p>Ask about a checklist point, or paste what the client wrote.</p>${options.includes('AI not set up') ? '<p class="cb-off">AI is not set up yet. Press <b>Set up AI</b> above.</p>' : ''}${STARTERS.map(([k, short, q]) => '<button type="button" class="cb-start" title="' + q.replace(/"/g, '&quot;') + '" data-ask="' + q.replace(/"/g, '&quot;') + '"><span class="cb-lab">' + k + '</span><span>' + short + '</span>' + icon('arrow-up') + '</button>').join('')}</div></div>
+<div id="cb-log" aria-live="polite"><div class="cb-intro"><h2>What does the rule say?</h2><p>Ask about a checklist point, or paste what the client wrote.</p><p class="cb-off" hidden>AI is not set up yet. Press <b>Set up AI</b> above.</p>${STARTERS.map(([k, short, q]) => '<button type="button" class="cb-start" title="' + q.replace(/"/g, '&quot;') + '" data-ask="' + q.replace(/"/g, '&quot;') + '"><span class="cb-lab">' + k + '</span><span>' + short + '</span>' + icon('arrow-up') + '</button>').join('')}</div></div>
 <p id="cb-warn" role="alert" hidden></p>
 <div id="cb-files"></div>
 <div class="cb-compose"><textarea id="cb-q" rows="2" maxlength="4000" aria-label="Your question" placeholder="Type or paste. Drop a screenshot here."></textarea><div class="cb-bar"><button type="button" id="cb-add">${icon('image')}Screenshot</button><input type="file" id="cb-file" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" id="cb-send" title="Enter sends, Shift+Enter adds a line">Send${icon('arrow-up')}</button></div></div>
 <p class="cb-note">Messages and images go to the AI company. No passwords or keys. AI can be wrong.</p>
 </section>
+<dialog id="cb-keys" aria-labelledby="cb-keys-h">
+<form id="cb-keyform" novalidate>
+<div class="k-head"><h2 id="cb-keys-h">Add an API key</h2><button type="button" id="cb-keyclose" aria-label="Close">${icon('x')}</button></div>
+<p>${!canKey ? 'First set QA_PASSWORD in Vercel and redeploy.' : hosted ? 'Use your own key. It stays in this browser tab only, is sent with each question and is not saved on the server. Closing the tab removes it. For one shared team key, add it in Vercel instead.' : 'The key is saved in checklist-runner/.env on this PC. Git ignores that file.'}</p>
+<label for="cb-keyai">AI</label><select id="cb-keyai">${ai.map((a) => '<option value="' + a.id + '">' + a.name + '</option>').join('')}</select>
+<p class="k-how">How to get a key</p>
+<ol class="k-steps" data-ai="claude"><li>Open <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">platform.claude.com/settings/keys</a> and sign in.</li><li>Press <b>Create key</b> and name it.</li><li>Copy the key (it starts with sk-ant-). It is shown only once.</li><li>Add billing credit and set a spending limit.</li></ol>
+<ol class="k-steps" data-ai="gemini" hidden><li>Open <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noreferrer">aistudio.google.com/api-keys</a> and sign in with Google.</li><li>Press <b>Create API key</b> and pick or make a project.</li><li>Copy the key.</li><li>Check the free limits, billing and data use before sending client content.</li></ol>
+<label for="cb-key">API key</label><input type="password" id="cb-key" autocomplete="off" spellcheck="false" ${canKey ? '' : 'disabled'}>
+<p id="cb-keymsg" role="alert" hidden></p>
+<div class="k-bar"><button type="button" id="cb-keyremove" hidden>Remove key</button><button type="submit" id="cb-keysave" ${canKey ? '' : 'disabled'}>Save key</button></div>
+</form>
+</dialog>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},talk=[],pics=[],busy=false,saved=function(){};
+var $=function(i){return document.getElementById(i)},talk=[],pics=[],busy=false,saved=function(){},current='';
+var HOSTED=${!!hosted},AI=${JSON.stringify(ai)};
 function toggle(on){$('cb').hidden=!on;$('cb-open').setAttribute('aria-expanded',String(on));if(on){try{if($('cb-pw')&&!$('cb-pw').value)$('cb-pw').value=localStorage.getItem('cr-qapw')||''}catch(e){}$('cb-q').focus()}else $('cb-open').focus()}
 $('cb-open').onclick=function(){toggle($('cb').hidden)};$('cb-close').onclick=function(){toggle(false)};
 $('cb').addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('chats'))toggle(false)});
@@ -185,22 +215,41 @@ $('cb').addEventListener('dragleave',function(e){if(!$('cb').contains(e.relatedT
 $('cb').addEventListener('drop',function(e){if(hasFiles(e)){e.preventDefault();$('cb').classList.remove('drop');addFiles(e.dataTransfer.files)}});
 $('cb-q').addEventListener('paste',function(e){if(e.clipboardData&&e.clipboardData.files.length&&!e.clipboardData.getData('text/plain')){e.preventDefault();addFiles(e.clipboardData.files)}});
 function sync(){var t=$('cb-q');$('cb-send').disabled=busy||(!t.value.trim()&&!pics.length);t.style.height='auto';if(t.scrollHeight)t.style.height=Math.min(t.scrollHeight,140)+'px'}
-function send(preset){var q=(preset||$('cb-q').value).trim();if(busy||(!q&&!pics.length))return;if(!$('cb-ai').value){show('error','No AI key is set up yet. See "API keys" in the README.');return}
+function send(preset){var q=(preset||$('cb-q').value).trim();if(busy||(!q&&!pics.length))return;if(!current){openKeys();return}
 if(!q)q='What does this screenshot show about the checklist?';
 var sent=pics.slice();talk.push({role:'user',text:q});show('user',q+(sent.length?' ['+sent.length+' image(s) attached]':''));if(!preset)$('cb-q').value='';busy=true;pics=[];thumbs();var wait=show('wait','Reading the checklist');
-var h={'content-type':'application/json'};if($('cb-pw'))h['x-qa-password']=$('cb-pw').value;
-fetch('/ask',{method:'POST',headers:h,body:JSON.stringify({provider:$('cb-ai').value,messages:talk,images:sent.map(function(p){return{type:p.type,data:p.data}}),project:$('cb-project')?$('cb-project').value.trim():''})}).then(function(r){return r.json().catch(function(){throw new Error(r.status===413?'That message is too large. Remove a screenshot.':'The server did not answer properly ('+r.status+').')})},function(){throw new Error('Could not reach the runner. Check that it is still running.')}).then(function(j){if(j.error)throw new Error(j.error);fill(wait,'assistant',j.answer);talk.push({role:'assistant',text:j.answer});saved()}).catch(function(e){var back=!$('cb-q').value.trim();fill(wait,'error',e.message+(back?' Your question is back in the box.':''));talk.pop();if(back)$('cb-q').value=q;pics=sent.concat(pics).slice(0,3);thumbs()}).then(function(){busy=false;sync();var log=$('cb-log');log.scrollTop+=wait.getBoundingClientRect().top-log.getBoundingClientRect().top})}
+var h={'content-type':'application/json'};if($('cb-pw'))h['x-qa-password']=$('cb-pw').value;if(ownKey(current))h['x-ai-key']=ownKey(current);
+fetch('/ask',{method:'POST',headers:h,body:JSON.stringify({provider:current,messages:talk,images:sent.map(function(p){return{type:p.type,data:p.data}}),project:$('cb-project')?$('cb-project').value.trim():''})}).then(function(r){return r.json().catch(function(){throw new Error(r.status===413?'That message is too large. Remove a screenshot.':'The server did not answer properly ('+r.status+').')})},function(){throw new Error('Could not reach the runner. Check that it is still running.')}).then(function(j){if(j.error)throw new Error(j.error);fill(wait,'assistant',j.answer);talk.push({role:'assistant',text:j.answer});saved()}).catch(function(e){var back=!$('cb-q').value.trim();fill(wait,'error',e.message+(back?' Your question is back in the box.':''));talk.pop();if(back)$('cb-q').value=q;pics=sent.concat(pics).slice(0,3);thumbs()}).then(function(){busy=false;sync();var log=$('cb-log');log.scrollTop+=wait.getBoundingClientRect().top-log.getBoundingClientRect().top})}
 $('cb-send').onclick=function(){send()};$('cb-q').addEventListener('input',sync);
-(function(){var box=$('cb-switch'),sel=$('cb-ai'),all=Array.prototype.filter.call(sel.options,function(o){return o.textContent!=='AI not set up'}),ready=all.filter(function(o){return !o.disabled});
-if(!ready.length){var b=el('button','cb-setup','Set up AI');b.type='button';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','cb-help');b.onclick=function(){$('cb-help').hidden=!$('cb-help').hidden;b.setAttribute('aria-expanded',String(!$('cb-help').hidden))};box.appendChild(b);return}
-sel.value=ready[0].value;all.forEach(function(o){var b=el('button','',o.textContent.replace(' (not set up)',''));b.type='button';b.disabled=o.disabled;b.title=o.disabled?o.textContent:'Answer with '+o.textContent;b.setAttribute('aria-pressed',String(o.value===sel.value&&!o.disabled));b.onclick=function(){sel.value=o.value;Array.prototype.forEach.call(box.children,function(x){x.setAttribute('aria-pressed',String(x===b))})};box.appendChild(b)})})();
-$('cb-log').addEventListener('click',function(e){var b=e.target.closest('[data-ask]');if(b){if($('cb-ai').value)send(b.getAttribute('data-ask'));else{if(!$('cb-q').value.trim())$('cb-q').value=b.getAttribute('data-ask');sync();$('cb-help').hidden=false;var s=document.querySelector('.cb-setup');if(s)s.setAttribute('aria-expanded','true');$('cb-q').focus()}}});
+function ownKey(id){if(!HOSTED)return'';try{return sessionStorage.getItem('cr-key-'+id)||''}catch(e){return''}}
+function ready(a){return a.ready||!!ownKey(a.id)}
+function build(){var box=$('cb-switch'),on=AI.filter(ready);box.textContent='';
+if(!on.some(function(a){return a.id===current}))current=on.length?on[0].id:'';
+var note=document.querySelector('#cb-log .cb-off');if(note)note.hidden=!!on.length;
+if(!on.length){var s=el('button','cb-setup','Set up AI');s.type='button';s.onclick=function(){openKeys()};box.appendChild(s);return}
+AI.forEach(function(a){var b=el('button','',a.name);b.type='button';b.title=ready(a)?'Answer with '+a.name:'Add a '+a.name+' key';b.setAttribute('aria-pressed',String(a.id===current));if(!ready(a))b.className='cb-none';b.onclick=function(){if(!ready(a))return openKeys(a.id);current=a.id;build()};box.appendChild(b)});
+var k=el('button','','Key');k.type='button';k.title='Add or change an API key';k.onclick=function(){openKeys(current)};box.appendChild(k)}
+function keyMsg(t){$('cb-keymsg').textContent=t;$('cb-keymsg').hidden=!t}
+function keyState(){var id=$('cb-keyai').value,a=AI.filter(function(x){return x.id===id})[0];$('cb-keyremove').hidden=!ownKey(id);Array.prototype.forEach.call(document.querySelectorAll('#cb-keys .k-steps'),function(o){o.hidden=o.getAttribute('data-ai')!==id});$('cb-key').placeholder=ready(a)?'A key is set. Paste to replace it.':'Paste your key';keyMsg('')}
+function openKeys(id){if(id)$('cb-keyai').value=id;$('cb-key').value='';keyState();if(!$('cb-keys').open)$('cb-keys').showModal();$('cb-key').focus()}
+function keyDone(){$('cb-key').value='';$('cb-keys').close();build();$('cb-q').focus()}
+$('cb-keyai').onchange=keyState;$('cb-keyclose').onclick=function(){$('cb-key').value='';$('cb-keys').close()};
+$('cb-keyremove').onclick=function(){try{sessionStorage.removeItem('cr-key-'+$('cb-keyai').value)}catch(e){}keyDone()};
+$('cb-keyform').onsubmit=function(e){e.preventDefault();var id=$('cb-keyai').value,key=$('cb-key').value.trim();
+if(!/^[A-Za-z0-9_.-]{20,300}$/.test(key))return keyMsg('That does not look like an API key.');
+if(id==='claude'&&key.indexOf('sk-ant-')!==0)return keyMsg('A Claude key starts with sk-ant-.');
+if(id==='gemini'&&key.indexOf('sk-')===0)return keyMsg('That is not a Gemini key.');
+if(HOSTED){try{sessionStorage.setItem('cr-key-'+id,key)}catch(x){return keyMsg('This browser does not allow saving the key.')}current=id;return keyDone()}
+$('cb-keysave').disabled=true;
+fetch('/key',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:id,key:key})}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);AI.forEach(function(a){if(a.id===id)a.ready=true});current=id;keyDone()}).catch(function(x){keyMsg(x instanceof TypeError?'Could not reach the runner.':x.message)}).then(function(){$('cb-keysave').disabled=false})};
+build();
+$('cb-log').addEventListener('click',function(e){var b=e.target.closest('[data-ask]');if(b){if(current)send(b.getAttribute('data-ask'));else{if(!$('cb-q').value.trim())$('cb-q').value=b.getAttribute('data-ask');sync();openKeys()}}});
 if($('chats')){
 var KEY='cr-chats',id=Date.now(),hello=$('cb-log').innerHTML;
 var load=function(){try{return JSON.parse(localStorage.getItem(KEY)).filter(function(c){return c&&c.talk&&c.talk[0]&&c.talk[0].text})}catch(e){return[]}};
 var store=function(l){try{localStorage.setItem(KEY,JSON.stringify(l.slice(0,30)))}catch(e){}};
 var list=function(){$('chats').textContent='';load().forEach(function(c){var row=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button');row.className='row';b.type=x.type='button';b.textContent=c.talk[0].text;b.title=c.talk[0].text;b.setAttribute('aria-current',String(c.id===id));x.innerHTML=ICONS.trash;x.title='Delete chat';x.setAttribute('aria-label','Delete chat');b.onclick=function(){open(c)};x.onclick=function(){if(busy||!confirm('Delete this chat?'))return;store(load().filter(function(y){return y.id!==c.id}));if(c.id===id)open();else list()};row.appendChild(b);row.appendChild(x);$('chats').appendChild(row)})};
-var open=function(c){if(busy)return;id=c?c.id:Date.now();talk=c?c.talk.slice():[];$('cb-log').innerHTML=hello;talk.forEach(function(m){show(m.role,m.text)});warn('');list();$('cb-q').focus()};
+var open=function(c){if(busy)return;id=c?c.id:Date.now();talk=c?c.talk.slice():[];$('cb-log').innerHTML=hello;talk.forEach(function(m){show(m.role,m.text)});warn('');build();list();$('cb-q').focus()};
 saved=function(){store([{id:id,talk:talk}].concat(load().filter(function(y){return y.id!==id})));list()};
 $('new').onclick=function(){open()};
 if($('cb-pw'))try{$('cb-pw').value=localStorage.getItem('cr-qapw')||''}catch(e){}

@@ -79,7 +79,19 @@ Some projects need something a rule forbids, for example capitalized headings fr
 
 ### API keys
 
-Keys are read from environment variables only. A provider without a key shows as "not set up".
+A provider without a key shows as "not set up". In the chat, **Set up AI** (or **Key**) opens a box to add one:
+
+- **On your PC** it saves the key to `.env` in this folder.
+- **Online** it is your own key, for the chat only: it stays in that browser tab, is sent with each question, is not saved on the server, and is gone when you close the tab. The team password is still needed.
+
+**How to get a key**
+
+- **Gemini:** open https://aistudio.google.com/api-keys, sign in with Google, press **Create API key**, pick or make a project, then copy the key. Check the free limits, billing and data use before sending client content.
+- **Claude:** open https://platform.claude.com/settings/keys, sign in, press **Create key**, then copy it (it starts with `sk-ant-` and is shown only once). Add billing credit and set a spending limit.
+
+You need only one. Never share a key or paste it into chat.
+
+You can also add keys by hand:
 
 - **On your PC, each developer uses their own key:**
   1. In this folder, copy `.env.example` to `.env`. If you already have a `.env`, edit it instead.
@@ -87,8 +99,7 @@ Keys are read from environment variables only. A provider without a key shows as
   3. Restart with `Start Checklist.bat`.
 
   Git ignores `.env`, and your own account is billed for your use. A key already set as a Windows environment variable is used instead of the one in `.env`.
-- **Online:** the tool uses one shared key set in Vercel. Developers cannot enter their own key there.
-- **Online:** Vercel → project → Settings → Environment Variables. Add `ANTHROPIC_API_KEY` and/or `GEMINI_API_KEY`, mark them **Sensitive**, then redeploy. `QA_PASSWORD` must also be set, or AI review and chat stay off.
+- **Online, shared team key (also used by AI review):** Vercel → project → Settings → Environment Variables. Add `ANTHROPIC_API_KEY` and/or `GEMINI_API_KEY`, mark them **Sensitive**, then redeploy. `QA_PASSWORD` must also be set, or AI review and chat stay off.
 - **Keep them safe:** use a separate key for this tool, set a spending limit, never paste a key into chat, code or screenshots, and replace it at once if it may have been seen. A `.env` file is plain text, so anyone using your PC account can read it.
 
 ## Command line

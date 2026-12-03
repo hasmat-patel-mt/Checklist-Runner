@@ -45,6 +45,7 @@ const { writeResultsPage } = require('./lib/results-page');
 const { PROVIDERS, hasKey, aiReview, writeAiReport } = require('./lib/ai-review');
 const { readCob } = require('./lib/redesign');
 const { chatAnswer, chatWidget, chatPage } = require('./lib/chat');
+const { keyProblem, saveKey } = require('./lib/keys');
 
 const { HOSTED, REPORTS_DIR: REPORTS } = require('./lib/browser');
 const jobs = new Map();
@@ -418,7 +419,7 @@ function pipeline(input, log) {
 // AI features work online only with a team password.
 const aiOn = (id) => hasKey(id) && (!HOSTED || !!process.env.QA_PASSWORD);
 const chatHtml = (render = chatWidget) =>
-	render({ hosted: HOSTED, options: (Object.keys(PROVIDERS).some(aiOn) ? '' : '<option value="" selected>AI not set up</option>') + Object.entries(PROVIDERS).map(([id, p]) => '<option value="' + (aiOn(id) ? id + '">' + p.name : '" disabled>' + p.name + ' (not set up)') + '</option>').join('') });
+	render({ hosted: HOSTED, canKey: !HOSTED || !!process.env.QA_PASSWORD, ai: Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, ready: aiOn(id) })) });
 
 const handler = ((req, res) => {
 	const u = new URL(req.url, 'http://localhost');
@@ -436,11 +437,32 @@ const handler = ((req, res) => {
 		if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 400, { error: 'Bad request.' });
 		if (HOSTED && process.env.QA_PASSWORD && req.headers['x-qa-password'] !== process.env.QA_PASSWORD) return sendJson(res, 401, { error: 'Wrong or missing team password.' });
 		return readBody(req, async (input) => {
-			if (!aiOn(input.provider)) return sendJson(res, 400, { error: 'This AI is not set up.' });
+			// Online a developer may send their own key for this request. It is not stored or logged.
+			let apiKey = '';
+			if (HOSTED && process.env.QA_PASSWORD && req.headers['x-ai-key']) {
+				apiKey = String(req.headers['x-ai-key']);
+				const problem = keyProblem(input.provider, apiKey);
+				if (problem) return sendJson(res, 400, { error: problem });
+			}
+			if (!apiKey && !aiOn(input.provider)) return sendJson(res, 400, { error: 'This AI is not set up.' });
 			try {
-				sendJson(res, 200, { answer: await chatAnswer({ provider: input.provider, messages: input.messages, images: input.images, project: HOSTED ? '' : String(input.project || '') }) });
+				sendJson(res, 200, { answer: await chatAnswer({ provider: input.provider, messages: input.messages, images: input.images, apiKey, project: HOSTED ? '' : String(input.project || '') }) });
 			} catch (e) {
 				sendJson(res, 200, { error: e.message });
+			}
+		});
+	}
+	// Save a key to .env, on a PC only. The Host check stops another website that points its own
+	// name at this PC; the content type stops ordinary cross-site posts.
+	if (req.method === 'POST' && u.pathname === '/key' && !HOSTED) {
+		const local = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(String(req.headers.host || ''));
+		if (!local || !String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 400, { error: 'Bad request.' });
+		return readBody(req, (input) => {
+			try {
+				saveKey(input.provider, input.key);
+				sendJson(res, 200, { ok: true });
+			} catch (e) {
+				sendJson(res, 400, { error: e.message });
 			}
 		});
 	}

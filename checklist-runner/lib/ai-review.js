@@ -64,9 +64,9 @@ const htmlToText = (html) =>
 	);
 
 // With a schema the reply is JSON; without one it is plain text.
-async function askClaude(prompt, model, system, schema, images = []) {
+async function askClaude(prompt, model, system, schema, images = [], apiKey = process.env.ANTHROPIC_API_KEY) {
 	const mod = await import('@anthropic-ai/sdk');
-	const client = new mod.default({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: TIMEOUT, maxRetries: 0 });
+	const client = new mod.default({ apiKey, timeout: TIMEOUT, maxRetries: 0 });
 	const r = await client.beta.messages.create({
 		model,
 		max_tokens: 16000,
@@ -81,9 +81,9 @@ async function askClaude(prompt, model, system, schema, images = []) {
 	return r.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
 }
 
-async function askGemini(prompt, model, system, schema, images = []) {
+async function askGemini(prompt, model, system, schema, images = [], apiKey = process.env.GEMINI_API_KEY) {
 	const { GoogleGenAI } = await import('@google/genai');
-	const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+	const ai = new GoogleGenAI({ apiKey });
 	let timer;
 	const late = new Promise((_, no) => (timer = setTimeout(() => no(new Error('Gemini did not reply in time.')), TIMEOUT)));
 	const call = ai.interactions.create(Object.assign({
@@ -100,8 +100,9 @@ async function askGemini(prompt, model, system, schema, images = []) {
 }
 
 // Never let a key appear in an error shown to the user.
-function safeError(e) {
+function safeError(e, apiKey) {
 	let msg = String((e && e.message) || e);
+	if (apiKey) msg = msg.split(apiKey).join('[key]');
 	for (const p of Object.values(PROVIDERS)) if (process.env[p.env]) msg = msg.split(process.env[p.env]).join('[key]');
 	if (e && (e.status === 401 || e.status === 403)) return 'The API key was refused. Check it and its billing.';
 	if (e && e.status === 429) return 'Rate or spending limit reached. Try again later.';
@@ -140,14 +141,14 @@ async function aiReview({ provider, url, cobText, ask }) {
 }
 
 // Plain-text question and answer (used by the checklist chat).
-async function askAI({ provider, system, prompt, images, ask }) {
-	if (!hasKey(provider)) throw new Error('No API key is set for this AI provider.');
+async function askAI({ provider, system, prompt, images, apiKey, ask }) {
+	if (!apiKey && !hasKey(provider)) throw new Error('No API key is set for this AI provider.');
 	try {
-		const answer = await (ask || ASK[provider])(prompt, PROVIDERS[provider].model(), system, undefined, images);
+		const answer = await (ask || ASK[provider])(prompt, PROVIDERS[provider].model(), system, undefined, images, apiKey || undefined);
 		if (!answer) throw new Error('The AI sent an empty reply. Ask again.');
 		return answer;
 	} catch (e) {
-		throw new Error(safeError(e));
+		throw new Error(safeError(e, apiKey));
 	}
 }
 
