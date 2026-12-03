@@ -141,6 +141,11 @@ const chatWidget = ({ hosted, canKey, ai, full }) => `<style>
 #cb-keys button{width:auto;height:auto;min-height:0;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:6px}
 #cb-keys :focus-visible{outline:2px solid var(--red,#e70000);outline-offset:2px}
 #cb-keys a{color:inherit}
+#cb-keys .k-sel{position:relative;display:block;margin-bottom:14px}
+#cb-keys .k-sel select{margin:0;padding-right:40px;appearance:none;-webkit-appearance:none;cursor:pointer}
+#cb-keys .k-sel::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+#cb-keys select:hover,#cb-keys input:enabled:hover{border-color:var(--ink)}
+#cb-keys option{background:var(--field);color:var(--ink)}
 #cb-keys .k-how{margin:0 0 4px;font-size:12px;font-weight:700}#cb-keys .k-steps{margin:0 0 14px;padding:0 0 0 18px;font-size:12.5px;overflow-wrap:anywhere}#cb-keys .k-steps li{margin:0 0 2px;list-style:decimal}
 #cb-keys{max-height:calc(100vh - 24px);overflow-y:auto}
 #cb-keys .k-bar{display:flex;justify-content:flex-end;gap:8px}
@@ -179,7 +184,7 @@ ${full ? '#cb-open,#cb-close,#cb-full{display:none!important}#cb{top:0;bottom:0;
 <form id="cb-keyform" novalidate>
 <div class="k-head"><h2 id="cb-keys-h">Add an API key</h2><button type="button" id="cb-keyclose" aria-label="Close">${icon('x')}</button></div>
 <p>${!canKey ? 'First set QA_PASSWORD in Vercel and redeploy.' : hosted ? 'Use your own key. It stays in this browser tab only, is sent with each question and is not saved on the server. Closing the tab removes it. For one shared team key, add it in Vercel instead.' : 'The key is saved in checklist-runner/.env on this PC. Git ignores that file.'}</p>
-<label for="cb-keyai">AI</label><select id="cb-keyai">${ai.map((a) => '<option value="' + a.id + '">' + a.name + '</option>').join('')}</select>
+<label for="cb-keyai">AI</label><span class="k-sel"><select id="cb-keyai">${ai.map((a) => '<option value="' + a.id + '">' + a.name + '</option>').join('')}</select></span>
 <p class="k-how">How to get a key</p>
 <ol class="k-steps" data-ai="claude"><li>Open <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">platform.claude.com/settings/keys</a> and sign in.</li><li>Press <b>Create key</b> and name it.</li><li>Copy the key (it starts with sk-ant-). It is shown only once.</li><li>Add billing credit and set a spending limit.</li></ol>
 <ol class="k-steps" data-ai="gemini" hidden><li>Open <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noreferrer">aistudio.google.com/api-keys</a> and sign in with Google.</li><li>Press <b>Create API key</b> and pick or make a project.</li><li>Copy the key.</li><li>Check the free limits, billing and data use before sending client content.</li></ol>
