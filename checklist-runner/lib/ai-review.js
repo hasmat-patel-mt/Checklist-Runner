@@ -152,22 +152,71 @@ async function askAI({ provider, system, prompt, images, apiKey, ask }) {
 	}
 }
 
+// The same review for many pages, one AI request per page. A finding repeated across pages
+// (header, footer, shared blocks) is listed once with every page it is on.
+async function aiReviewSite({ provider, urls, cobText, ask, max, log = () => {} }) {
+	if (!hasKey(provider)) throw new Error('No API key is set for this AI provider.');
+	const list = [...new Set(urls)];
+	const todo = list.slice(0, max);
+	const found = new Map();
+	const notes = new Set();
+	const failed = [];
+	let next = 0;
+	let done = 0;
+	let dropped = 0;
+	let inARow = 0;
+	let stop = '';
+	const worker = async () => {
+		while (!stop && next < todo.length) {
+			const url = todo[next++];
+			try {
+				const r = await aiReview({ provider, url, cobText, ask });
+				done++;
+				inARow = 0;
+				dropped += r.dropped;
+				// A long page is named; notes about the client brief are the same for every page.
+				for (const n of r.notes) notes.add(n.startsWith('Long page') ? n + ' ' + url : n);
+				for (const f of r.findings) {
+					const key = JSON.stringify([f.type, f.quote, f.suggestion]);
+					if (!found.has(key)) found.set(key, Object.assign({ pages: [] }, f));
+					const pages = found.get(key).pages;
+					if (!pages.includes(url)) pages.push(url);
+				}
+				log('AI review ' + (done + failed.length) + '/' + todo.length + ' ' + url);
+			} catch (e) {
+				failed.push({ url, error: e.message });
+				log('AI review failed on ' + url + ': ' + e.message);
+				// A refused key or a spent limit will fail every page, so stop asking.
+				if (/key was refused|limit reached/.test(e.message) || ++inARow === 3) stop = e.message;
+			}
+		}
+	};
+	// Gemini one at a time: its per-minute limits are low.
+	await Promise.all(Array.from({ length: provider === 'gemini' ? 1 : 3 }, worker));
+	const all = [...notes];
+	if (list.length > todo.length) all.unshift('Only ' + todo.length + ' of ' + list.length + ' pages were sent for review (page limit).');
+	if (failed.length) all.unshift(failed.length + ' page(s) could not be reviewed, for example ' + failed[0].url + ': ' + failed[0].error);
+	const left = todo.length - done - failed.length;
+	if (left) all.unshift('Stopped early: ' + left + ' page(s) were not reviewed.');
+	return { provider: PROVIDERS[provider].name, model: PROVIDERS[provider].model(), site: true, reviewed: done, total: list.length, findings: [...found.values()], dropped, notes: all, error: done ? undefined : stop || (failed[0] && failed[0].error) };
+}
+
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TYPE = { spelling: 'Spelling', grammar: 'Grammar', cob: 'Ask the client' };
 
 function writeAiReport(dir, r) {
 	const rows = r.findings
-		.map((f) => '<tr><td>' + esc(TYPE[f.type] || f.type) + '</td><td>' + esc(f.quote) + '</td><td>' + esc(f.problem) + '</td><td>' + esc(f.suggestion) + '</td></tr>')
+		.map((f) => '<tr><td>' + esc(TYPE[f.type] || f.type) + '</td><td>' + esc(f.quote) + '</td><td>' + esc(f.problem) + '</td><td>' + esc(f.suggestion) + '</td>' + (r.site ? '<td>' + f.pages.slice(0, 5).map(esc).join('<br>') + (f.pages.length > 5 ? '<br>and ' + (f.pages.length - 5) + ' more' : '') + '</td>' : '') + '</tr>')
 		.join('');
 	const notes = r.notes.concat(r.dropped ? [r.dropped + ' finding(s) left out because the quoted text is not on the page.'] : []);
 	const html =
 		'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>AI review</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:16px;color:#111;background:#fff}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}</style></head><body>' +
-		'<h1>AI review: check each item</h1><p>' + esc(r.provider) + ' (' + esc(r.model) + ') · ' + esc(r.url) + '</p>' +
+		'<h1>AI review: check each item</h1><p>' + esc(r.provider) + ' (' + esc(r.model) + ') · ' + esc(r.site ? r.reviewed + ' of ' + r.total + ' pages reviewed' : r.url) + '</p>' +
 		'<p>AI can be wrong or miss things. These do not change the checklist result. Ask the client before changing wording.</p>' +
 		notes.map((n) => '<p><b>' + esc(n) + '</b></p>').join('') +
-		(r.error ? '<p><b>AI review did not run: ' + esc(r.error) + '</b></p>' : rows ? '<table><thead><tr><th>Type</th><th>Text on the page</th><th>Problem</th><th>Suggestion or question</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p>No findings.</p>') +
+		(r.error ? '<p><b>AI review did not run: ' + esc(r.error) + '</b></p>' : rows ? '<table><thead><tr><th>Type</th><th>Text on the page</th><th>Problem</th><th>Suggestion or question</th>' + (r.site ? '<th>Pages</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' : '<p>No findings.</p>') +
 		'</body></html>';
 	fs.writeFileSync(path.join(dir, 'ai-review.html'), html);
 }
 
-module.exports = { PROVIDERS, hasKey, askAI, aiReview, writeAiReport, htmlToText };
+module.exports = { PROVIDERS, hasKey, askAI, aiReview, aiReviewSite, writeAiReport, htmlToText };

@@ -42,7 +42,7 @@ const { runPageSpeedForRun } = require('./lib/pagespeed');
 const { buildStatus } = require('./lib/checklist-status');
 const { siteQaPdf } = require('./lib/pdf-report');
 const { writeResultsPage } = require('./lib/results-page');
-const { PROVIDERS, hasKey, aiReview, writeAiReport } = require('./lib/ai-review');
+const { PROVIDERS, hasKey, aiReview, aiReviewSite, writeAiReport } = require('./lib/ai-review');
 const { readCob } = require('./lib/redesign');
 const { chatAnswer, chatWidget, chatPage } = require('./lib/chat');
 const { keyProblem, saveKey } = require('./lib/keys');
@@ -218,7 +218,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 </div>
 <div class="f"><label class="lab" for="ai">AI review</label><select id="ai" name="ai"><option value="">Off</option>${Object.entries(PROVIDERS)
 	.map(([id, p]) => '<option value="' + id + '"' + (hasKey(id) && (!HOSTED || process.env.QA_PASSWORD) ? '>' + p.name : ' disabled>' + p.name + ' (not set up)') + '</option>')
-	.join('')}</select><span class="hint">Spelling, grammar and client brief conflicts, for the page above only. Sends that page’s text and the client brief to the AI company: get approval first.</span></div>
+	.join('')}</select><span class="hint">Spelling, grammar and client brief conflicts, for the page above only unless you tick the box below. Sends page text and the client brief to the AI company: get approval first.</span><label class="opt"><input type="checkbox" name="aiAll"><b>AI review every page in this run</b><small>One paid AI request per page, up to ${AI_MAX_PAGES} pages. Needs “Full site” or “Every sitemap page”.</small></label></div>
 <div class="sub local-only" id="psopts">
 <div class="f local-only"><label class="lab" for="psEngine">Engine</label><select id="psEngine" name="psEngine"><option value="auto">Google API if a key is set, otherwise Lighthouse on this PC</option><option value="local">Lighthouse on this PC (no key, works for local links)</option><option value="psi">Google PageSpeed API only (needs a key)</option></select></div>
 <div class="f local-only"><label class="lab" for="psKey">API key</label><input type="password" id="psKey" name="psKey" autocomplete="off" placeholder="Optional"><span class="hint">Only for the Google API engine. Stays in this browser; never written to reports.</span></div>
@@ -252,7 +252,7 @@ fin.addEventListener('change',function(){addFiles(fin.files);fin.value=''});
 ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('over')})});
 drop.addEventListener('drop',function(e){addFiles(e.dataTransfer.files)});
 function readFiles(){return Promise.all(picked.map(function(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res({name:f.name,data:String(r.result).split(',')[1]})};r.onerror=rej;r.readAsDataURL(f)})}))}
-document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();syncUrl();saveLinks();if(!ul.value){alert('Add the '+target()+' link first.');return}if(($('liveCompare').checked||$('redesign').checked)&&!$('live').value.trim()){alert('Add the Live link to compare with the live site.');return}var fd=new FormData(e.target);var body={url:ul.value,target:target(),path:$('path').value.trim()||'/',local:$('local').value.trim(),vercel:$('vercel').value.trim(),full:fd.get('scope')!=='page',sitemap:fd.get('scope')==='sitemap',project:fd.get('project'),external:!!fd.get('external'),w3c:!!fd.get('w3c'),ai:fd.get('ai'),prodBuild:!!fd.get('prodBuild'),redesign:!!fd.get('redesign'),liveCompare:!!fd.get('liveCompare'),pagespeed:!!fd.get('pagespeed'),psPages:fd.get('psPages'),psEngine:fd.get('psEngine'),psKey:$('psKey').value.trim(),live:$('live').value.trim(),cob:fd.get('cob')};try{localStorage.setItem('cr-pskey',$('psKey').value.trim())}catch(e){}
+document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();syncUrl();saveLinks();if(!ul.value){alert('Add the '+target()+' link first.');return}if(($('liveCompare').checked||$('redesign').checked)&&!$('live').value.trim()){alert('Add the Live link to compare with the live site.');return}var fd=new FormData(e.target);var body={url:ul.value,target:target(),path:$('path').value.trim()||'/',local:$('local').value.trim(),vercel:$('vercel').value.trim(),full:fd.get('scope')!=='page',sitemap:fd.get('scope')==='sitemap',project:fd.get('project'),external:!!fd.get('external'),w3c:!!fd.get('w3c'),ai:fd.get('ai'),aiAll:!!fd.get('aiAll'),prodBuild:!!fd.get('prodBuild'),redesign:!!fd.get('redesign'),liveCompare:!!fd.get('liveCompare'),pagespeed:!!fd.get('pagespeed'),psPages:fd.get('psPages'),psEngine:fd.get('psEngine'),psKey:$('psKey').value.trim(),live:$('live').value.trim(),cob:fd.get('cob')};try{localStorage.setItem('cr-pskey',$('psKey').value.trim())}catch(e){}
 if(!picked.length&&(HOSTED||!cobInFolder)){alert('Add the COB (client brief) first. The site’s phone, email and address are checked against it.');$('drop').scrollIntoView({block:'center'});return}
 var size=picked.reduce(function(a,f){return a+f.size},0);if(HOSTED&&size>3*1024*1024){alert('The COB files are too large to send online (over 3 MB). Save the COB as .docx or .txt, or run the checklist on your PC.');return}
 readFiles().then(function(files){body.files=files;if(body.sitemap)runSitemap(body);else start(body)})});
@@ -310,6 +310,9 @@ fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSO
 </script>${chatHtml()}
 </body></html>`;
 }
+
+// Most pages one run may send to the AI. Online is low to stay inside the request time limit.
+const AI_MAX_PAGES = HOSTED ? 5 : parseInt(process.env.AI_MAX_PAGES || '100', 10);
 
 // The run steps, shared by the PC version (background job) and the hosted version (one request).
 function pipeline(input, log) {
@@ -380,10 +383,11 @@ function pipeline(input, log) {
 			}
 			if (ai) {
 				log('');
-				log('AI review with ' + PROVIDERS[ai].name + ' (one page)');
+				const all = !!input.aiAll && r.pages.length > 1;
+				log('AI review with ' + PROVIDERS[ai].name + (all ? ' (all checked pages)' : ' (one page)'));
 				let review;
 				try {
-					review = await aiReview({ provider: ai, url: input.url, cobText });
+					review = all ? await aiReviewSite({ provider: ai, urls: r.pages, cobText, max: AI_MAX_PAGES, log }) : await aiReview({ provider: ai, url: input.url, cobText });
 					log('AI review: ' + review.findings.length + ' item(s) to check');
 				} catch (e) {
 					log('AI review failed: ' + e.message);
