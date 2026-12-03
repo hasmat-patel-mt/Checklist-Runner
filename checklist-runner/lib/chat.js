@@ -64,9 +64,9 @@ async function chatAnswer({ provider, messages, images, project, ask }) {
 // Same visual language as the report: ink rules, a red square, tracked labels and mono rule IDs.
 // Answers read as ruled entries, not speech bubbles.
 const STARTERS = [
-	['Design vs rule', 'The design shows capitalized headings. Can I use text-transform: capitalize?'],
-	['Client feedback', 'The client says the phone number is wrong. Which rules apply and what do I do next?'],
-	['Before handover', 'What must pass before I hand this project to the client?'],
+	['Design vs rule', 'Can I use capitalize on headings?', 'The design shows capitalized headings. Can I use text-transform: capitalize?'],
+	['Client feedback', 'Client says the phone number is wrong', 'The client says the phone number is wrong. Which rules apply and what do I do next?'],
+	['Before handover', 'What must pass before handover?', 'What must pass before I hand this project to the client?'],
 ];
 
 const chatWidget = ({ hosted, options, full }) => `<style>
@@ -93,11 +93,12 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb .cb-start{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--hair)}
 .cb-start:hover span:last-child{text-decoration:underline}
 .cb-m{padding:14px 0;border-top:1px solid var(--hair);overflow-wrap:anywhere}
-.cb-m:first-child{border-top:0}
+.cb-m:first-child{border-top:0;margin-top:${full ? 28 : 16}px}
+.cb-m:last-child{margin-bottom:16px}
 .cb-who{display:block;margin-bottom:5px;color:var(--c-soft)}
 .cb-body{white-space:pre-wrap}
 .cb-m.user .cb-body{font-weight:700;font-size:1.05em}
-.cb-m.error{border-left:3px solid var(--c-red);padding-left:12px}.cb-m.error .cb-who{color:var(--c-red)}
+.cb-m.error{border-top:0;border-left:3px solid var(--c-red);background:var(--field);padding:14px 16px}.cb-m+.cb-m.error{margin-top:12px}.cb-m.error .cb-who{color:var(--c-red)}
 .cb-rule,.cb-code{font-family:var(--c-mono);font-size:.86em;background:var(--field);padding:1px 4px}
 .cb-rule{border-bottom:2px solid var(--c-red)}
 .cb-pre{margin:8px 0;border:1px solid var(--hair);background:var(--field)}
@@ -141,6 +142,9 @@ const chatWidget = ({ hosted, options, full }) => `<style>
 #cb-warn{margin:0 16px 8px;padding:6px 10px;border-left:3px solid var(--c-red);background:var(--field);font-size:12.5px}#cb-warn[hidden]{display:none}
 #cb.drop .cb-compose{border:1.5px dashed var(--c-red)}
 ${full ? '' : '@media (max-width:500px),(max-height:520px){#cb{top:0;right:0;bottom:0;left:0;width:auto;height:auto}}'}
+.cb-intro{padding-top:14px}.cb-intro h2{font-size:20px}.cb-intro p{margin-bottom:10px}
+#cb .cb-start{padding-top:8px;padding-bottom:8px}
+.cb-intro .cb-off{padding:6px 10px;border-left:3px solid var(--c-red);background:var(--field);color:inherit;font-size:13px}
 @media print{#cb,#cb-open{display:none}}
 ${full ? '#cb-open,#cb-close,#cb-full{display:none!important}#cb{top:0;bottom:0;right:0;left:264px;width:auto;height:auto;border:0;border-top:5px solid var(--ink);box-shadow:none;font-size:15px;align-items:center}#cb>*{width:100%;max-width:760px}#cb .cb-compose{width:calc(100% - 32px);max-width:728px}.cb-intro{padding-top:8vh}.cb-intro h2{font-size:38px}@media (max-width:700px){#side{right:0;bottom:auto;width:auto;height:56px;padding:10px 16px;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--hair)}#side a{margin:0}#side #new{margin:0;padding:8px 14px}#side .hist,#chats{display:none}#cb{left:0;top:57px}.cb-intro h2{font-size:28px}}' : ''}
 </style>
@@ -149,7 +153,7 @@ ${full ? '#cb-open,#cb-close,#cb-full{display:none!important}#cb{top:0;bottom:0;
 <div class="cb-head"><p class="cb-title"><i aria-hidden="true"></i>Ask the checklist</p><select id="cb-ai" aria-label="AI" hidden>${options}</select><div id="cb-switch"></div><a id="cb-full" href="/chat" target="_blank" title="Open full page" aria-label="Open full page">${icon('arrows-out')}</a><button type="button" id="cb-close" aria-label="Close chat">${icon('x')}</button></div>
 <label class="cb-extra"><span class="cb-lab">${hosted ? 'Password' : 'Project'}</span>${hosted ? '<input type="password" id="cb-pw" placeholder="Team password" autocomplete="off">' : '<input type="text" id="cb-project" placeholder="Folder path (optional)">'}</label>
 <div id="cb-help" hidden><b>Turn on AI answers</b><ol>${hosted ? '<li>In Vercel, add ANTHROPIC_API_KEY or GEMINI_API_KEY.</li><li>Make sure QA_PASSWORD is set.</li><li>Redeploy.</li>' : '<li>Copy .env.example to .env in checklist-runner.</li><li>Add your Claude or Gemini key.</li><li>Restart the runner.</li>'}</ol></div>
-<div id="cb-log" aria-live="polite"><div class="cb-intro"><h2>What does the rule say?</h2><p>Ask about a checklist point, or paste what the client wrote.</p>${STARTERS.map(([k, q]) => '<button type="button" class="cb-start" data-ask="' + q.replace(/"/g, '&quot;') + '"><span class="cb-lab">' + k + '</span><span>' + q + '</span>' + icon('arrow-up') + '</button>').join('')}</div></div>
+<div id="cb-log" aria-live="polite"><div class="cb-intro"><h2>What does the rule say?</h2><p>Ask about a checklist point, or paste what the client wrote.</p>${options.includes('AI not set up') ? '<p class="cb-off">AI is not set up yet. Press <b>Set up AI</b> above.</p>' : ''}${STARTERS.map(([k, short, q]) => '<button type="button" class="cb-start" title="' + q.replace(/"/g, '&quot;') + '" data-ask="' + q.replace(/"/g, '&quot;') + '"><span class="cb-lab">' + k + '</span><span>' + short + '</span>' + icon('arrow-up') + '</button>').join('')}</div></div>
 <p id="cb-warn" role="alert" hidden></p>
 <div id="cb-files"></div>
 <div class="cb-compose"><textarea id="cb-q" rows="2" maxlength="4000" aria-label="Your question" placeholder="Type or paste. Drop a screenshot here."></textarea><div class="cb-bar"><button type="button" id="cb-add">${icon('image')}Screenshot</button><input type="file" id="cb-file" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" id="cb-send" title="Enter sends, Shift+Enter adds a line">Send${icon('arrow-up')}</button></div></div>
