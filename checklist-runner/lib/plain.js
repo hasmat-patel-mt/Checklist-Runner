@@ -44,6 +44,8 @@ const P = {
 	'SEO-05': ['seo', 'Pages missing from the sitemap', 'Google may not find these pages.', 'Add sitemap: true to the page front matter.'],
 	'SEO-06': ['seo', 'Sitemap problems', 'A broken sitemap stops Google from finding pages.', 'Fix the sitemap so it lists every page and has no broken links.'],
 	'SEO-07': ['seo', 'A group of pages is left out of the sitemap', 'Google may not find these pages.', 'Add the collection to sitemap.xml if its pages should be listed.'],
+	'SEO-11': ['seo', 'Utility pages are listed on the sitemap', 'The 404, thank-you, accessibility statement, disclaimer and sitemap pages should not appear in Google results.', 'Set sitemap: false in the front matter of each of these pages.'],
+	'HTML-12': ['code', 'Long text in front matter is not written as a text block', 'Wrapped or hand-broken text can show with wrong line breaks or odd spaces on the page.', 'Use | where line breaks must stay (addresses, lists, code) and > for long paragraphs.'],
 	'SEO-09': ['seo', 'Favicon, share image or theme colour not set', 'The browser tab icon, the Facebook/LinkedIn preview image or the phone toolbar colour will be missing.', 'Set the favicon, og:image and theme-color.'],
 	'SEO-10': ['seo', 'FindLaw links or badges found', 'FindLaw links must be removed from the site.', 'Remove the FindLaw link or badge.'],
 	'CON-01': ['visitor', 'Wrong phone number', 'Visitors would call the wrong number.', 'Use the phone number from the COB / _config.yml.'],

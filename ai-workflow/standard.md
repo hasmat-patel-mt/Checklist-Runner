@@ -66,6 +66,8 @@ Third-party CSS (slick, bootstrap, `*.min.css`, `vendor/`) is exempt from these 
 - The firm name appears **once** in a title tag (the layout may already append it).
 - No duplicate titles or descriptions across pages.
 - `sitemap: true` on every indexable page; `sitemap.xml` is valid and has no 404s. [SEO-05, SEO-06]
+- `sitemap: false` on the `_misc` utility pages: `404.md`, `thank-you.md`, `accessibility-statement.md`, `disclaimer.md`, `sitemap.md`. [SEO-11]
+- Long text in front matter: use `|` (pipe) when line breaks must stay as typed (addresses, lists, code); use `>` (greater than) for long paragraphs so wrapped lines show as one continuous line. [HTML-12]
 - JSON-LD schema (LegalService / Attorney / FAQPage) where the SEO card asks for it. It must parse, and old Yoast schema must be removed.
 - Favicon, `og:image` and `theme-color` set. [SEO-09]
 - No FindLaw links or badges (except in-text blog citations). [SEO-10]

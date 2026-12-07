@@ -36,6 +36,7 @@ Every rule has an ID. The checklist runner (`checklist-runner/`) checks the ones
 | HTML-09 | Page `title` field in front matter uses proper capitalization. | [AUTO] |
 | HTML-10 | Use the GSAP fade classes (`fadeUp`, `fadeLeft`, `fadeRight`, `fadeIn`) for reveal animations. Use `data-fade-stagger` for faster lists. | [MANUAL] |
 | HTML-11 | HTML must validate (W3C Markup Validation Service). | [AUTO, optional] |
+| HTML-12 | Long text in front matter uses a YAML text block: the pipe sign when line breaks must stay as typed (addresses, lists, code), the greater-than sign (`>`) for long paragraphs so wrapped lines show as one continuous line. | [AUTO, warning] |
 
 ## 3. SEO
 
@@ -51,6 +52,7 @@ Every rule has an ID. The checklist runner (`checklist-runner/`) checks the ones
 | SEO-08 | `site:` Google search for the live domain: every result works (no 404s), nothing missing. | [MANUAL] |
 | SEO-09 | Favicon, social share image (`og:image`) and a real `theme-color` are set. | [AUTO] |
 | SEO-10 | No FindLaw links or badges anywhere (except in-text blog links). | [AUTO] |
+| SEO-11 | The utility pages in `_misc` (404.md, thank-you.md, accessibility-statement.md, disclaimer.md, sitemap.md) have `sitemap: false`. | [AUTO] |
 
 ## 4. Contact details & footer
 

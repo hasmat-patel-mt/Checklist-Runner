@@ -27,6 +27,7 @@ Every standards rule is covered by at least one checklist row.
 | HTML-09 | [AUTO] | Page title field in front matter uses proper capitalization. | P-03 |
 | HTML-10 | [MANUAL] | Use the GSAP fade classes (fadeUp, fadeLeft, fadeRight, fadeIn) for reveal animations. Use data-fade-stagger f | D-07 |
 | HTML-11 | [AUTO, optional] | HTML must validate (W3C Markup Validation Service). | S-09 |
+| HTML-12 | [AUTO, warning] | Long text in front matter uses a YAML text block: the pipe sign when line breaks must stay as typed (addresses | P-06 |
 | SEO-01 | [AUTO] | Every page has seo.titletag and seo.description in front matter, not the "Need to add…" default. | S-01 |
 | SEO-02 | [AUTO] | Title and description show no odd characters: &#39;, &amp;hellip;, &amp;, &hellip; etc. Use plain & and '. | S-02 |
 | SEO-03 | [AUTO, warning] | Title tag ≤ 60 characters, description 70–160 characters. | S-01 |
@@ -37,10 +38,11 @@ Every standards rule is covered by at least one checklist row.
 | SEO-08 | [MANUAL] | site: Google search for the live domain: every result works (no 404s), nothing missing. | G-11 |
 | SEO-09 | [AUTO] | Favicon, social share image (og:image) and a real theme-color are set. | G-10 |
 | SEO-10 | [AUTO] | No FindLaw links or badges anywhere (except in-text blog links). | L-07 |
+| SEO-11 | [AUTO] | The utility pages in _misc (404.md, thank-you.md, accessibility-statement.md, disclaimer.md, sitemap.md) have  | G-17 |
 | CON-01 | [AUTO] | Phone number matches the COB and Google My Business, and is set in _config.yml → phone. Check nav, title tags, | G-03 |
 | CON-02 | [AUTO] | Every phone number written on a page is a clickable tel: link with the correct number. | G-05, F-03 |
 | CON-03 | [AUTO] | Mobile nav has a phone icon linked to the phone number. | G-05 |
-| CON-04 | [AUTO, redesign mode with COB] | Address matches the COB and Google My Business. | G-05 |
+| CON-04 | [AUTO, needs COB] | Address matches the COB and Google My Business. | G-05 |
 | CON-05 | [AUTO, review] | Video phone numbers match the COB. The runner lists every video (and checks caption files); watch each one to  | C-08 |
 | CON-06 | [AUTO] | Footer: privacy policy, accessibility statement, social links. Disclaimer link only for legal sites. Accessibi | G-06 |
 | CON-07 | [AUTO] | Copyright year is not hard-coded; the template script sets it. | G-06 |
@@ -95,4 +97,4 @@ Every standards rule is covered by at least one checklist row.
 | CNT-11 | [AUTO, legal sites only] | Legal content states the firm's own state law: no links to another state's statutes or agencies (state is read | C-06 |
 | CNT-12 | [AUTO] | Issues the client already reported (_ai-workflow/client-reported.json) are fixed, or recorded as a client deci | G-16 |
 | CNT-09 | [AUTO, review] | The same fact is stated the same way on every page: years of experience, number of clients/cases, Martindale-H | C-03 |
-| CNT-08 | [AUTO, redesign mode] | Redesign: phone, email and address on the site match the client's COB (put the COB, as PDF or Word, in checkli | L-06 |
+| CNT-08 | [AUTO, needs COB] | Phone, email and address on the site match the client's COB, which has the client's latest details. The COB is | L-06 |

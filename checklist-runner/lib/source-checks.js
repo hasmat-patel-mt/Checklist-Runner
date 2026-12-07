@@ -60,6 +60,40 @@ function fmValue(fm, key) {
 	return m[1].trim().replace(/^['"]|['"]$/g, '');
 }
 
+// Pages that must stay off the sitemap.
+const UTILITY_PAGE = /^_misc\/(404|thank-you|accessibility-statement|disclaimer|sitemap)\.md$/i;
+
+// Long text in front matter: "|" keeps line breaks as typed (addresses, lists, code); ">" joins
+// wrapped lines into one paragraph. Returns at most one finding per kind, with a line offset.
+function textBlockProblems(fm) {
+	const lines = fm.split(/\r?\n/);
+	const out = {};
+	const SKIP = /^(titletag|description|title|permalink|url|image|alt)$/i;
+	for (let i = 0; i < lines.length; i++) {
+		const m = lines[i].match(/^(\s*)(?:-\s+)?([A-Za-z_][\w-]*):\s*(.*)$/);
+		if (!m || SKIP.test(m[2])) continue;
+		const indent = m[1].length;
+		const val = m[3].trim();
+		const block = val.match(/^([|>])[+-]?\d*\s*(?:#.*)?$/);
+		if (!block) {
+			const plain = val.replace(/^['"]|['"]$/g, '');
+			if (plain.length > 200 && plain.split(/\s+/).length > 25 && !out.long) out.long = { line: i, key: m[2], n: plain.length };
+			if (/^"[^"]*\\n/.test(val) && !out.escaped) out.escaped = { line: i, key: m[2] };
+			continue;
+		}
+		const body = [];
+		for (let j = i + 1; j < lines.length; j++) {
+			if (lines[j].trim() && lines[j].match(/^\s*/)[0].length <= indent) break;
+			if (lines[j].trim()) body.push(lines[j].trim());
+		}
+		if (block[1] === '|') {
+			const wrapped = body.some((l, k) => k > 0 && !/[.!?:;)"'”’>]$/.test(body[k - 1]) && /^[a-z]/.test(l) && !/^[-*]\s/.test(l));
+			if (wrapped && !out.pipe) out.pipe = { line: i, key: m[2] };
+		} else if (body.some((l) => /^([-*]\s|<[a-z])/i.test(l)) && !out.fold) out.fold = { line: i, key: m[2] };
+	}
+	return out;
+}
+
 const SMALL_WORDS = new Set(['is', 'are', 'vs.', 'a', 'an', 'the', 'and', 'but', 'or', 'nor', 'for', 'so', 'yet', 'at', 'by', 'in', 'of', 'on', 'to', 'up', 'as', 'vs', 'via', 'with', 'from', 'into', 'per']);
 
 function toTitleCase(s) {
@@ -280,6 +314,14 @@ function runSourceChecks(root, add, log) {
 		const tBad = titleProblem(title, isCorePage);
 		if (tBad) add('HTML-09', tBad.sev, r + ':' + lineOf(text.indexOf(tm[0])), 'Page title `' + title + '`: ' + tBad.why, tBad.fix);
 		if (sitemap === null) add('SEO-05', 'fail', r, 'No `sitemap:` key in front matter', 'Add sitemap: true (or false for pages that should not be listed).');
+			if (UTILITY_PAGE.test(r) && sitemap !== null && sitemap.toLowerCase() !== 'false') add('SEO-11', 'fail', r + fmLine('sitemap'), '`sitemap: ' + sitemap + '` on a page that must stay off the sitemap', 'Set sitemap: false.');
+			const fmStart = lineOf(text.indexOf(fm));
+			const tb = textBlockProblems(fm);
+			const at = (p) => r + ':' + (fmStart + p.line);
+			if (tb.long) add('HTML-12', 'warn', at(tb.long), '`' + tb.long.key + '` is a long paragraph (' + tb.long.n + ' characters) on one line', 'Write it as a `>` block so wrapped lines show as one paragraph.');
+			if (tb.pipe) add('HTML-12', 'warn', at(tb.pipe), '`' + tb.pipe.key + ': |` has lines wrapped in the middle of a sentence', 'Use `>` for a paragraph. Keep `|` only where the line breaks must stay (addresses, lists, code).');
+			if (tb.fold) add('HTML-12', 'warn', at(tb.fold), '`' + tb.fold.key + ': >` holds list items or markup that need their line breaks', 'Use `|` so the line breaks stay as typed.');
+			if (tb.escaped) add('HTML-12', 'warn', at(tb.escaped), '`' + tb.escaped.key + '` uses \\n inside quotes to break lines', 'Use a `|` block so line breaks stay as typed.');
 	}
 
 	for (const [k, list] of seoBuckets) {

@@ -28,6 +28,7 @@ IDs in the *Std* column refer to `../PROJECT-STANDARDS.md`.
 | G-14 | Formspree: action, `_next` → thank-you, routed to the COB email(s) (dashboard = MANUAL) | AI+MANUAL | FRM-03 |
 | G-15 | Third-party add-ons on the live site (chat, reviews, call tracking, IG feed) are listed and requested from the client | AI | — |
 | G-16 | Issues the client already reported (`_ai-workflow/client-reported.json`, filled from every client QA/legal report) are fixed or recorded as a client decision | AUTO | CNT-12 |
+| G-17 | `_misc/` utility pages (404, thank-you, accessibility-statement, disclaimer, sitemap) have `sitemap: false` | AUTO | SEO-11 |
 
 ## B. Live site / content source (redesign projects)
 
@@ -52,6 +53,7 @@ IDs in the *Std* column refer to `../PROJECT-STANDARDS.md`.
 | P-03 | `title` in Title Case; permalink lowercase | AUTO | HTML-09, HTML-07 |
 | P-04 | Page is in nav/mobile/sidebar where it belongs | AUTO | NAV-02 |
 | P-05 | Utility pages (thank you, privacy, accessibility, disclaimer, 404, sitemap) have **no** form or CTA button, and keep FUEL template content | AUTO | FRM-04/05 |
+| P-06 | Long front matter text uses the pipe sign where line breaks must stay (addresses, lists, code) and `>` for long paragraphs | AUTO | HTML-12 |
 
 ## D. Content
 
