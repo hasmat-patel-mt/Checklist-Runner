@@ -130,6 +130,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 .opt input{width:16px;height:16px;margin:3px 0 0;accent-color:var(--ink)}
 .opt b{font-weight:600}
 .opt small{grid-column:2;color:var(--graphite);font-size:13px;line-height:1.45}
+.f>.opt.ai-all{grid-column:2;border-top:0;padding:2px 0 0}
 .sub{display:none;padding:14px 0 2px;border-top:1px solid var(--hair)}
 .sub.on{display:block}
 .drop{display:block;border:1.5px dashed var(--graphite);border-radius:4px;padding:14px;text-align:center;cursor:pointer;color:var(--graphite);font-size:14px}
@@ -166,7 +167,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 .recent a{display:inline-block;font-family:var(--mono);font-size:12px;padding:5px 9px;border:1px solid var(--hair);border-radius:4px;text-decoration:none;background:var(--paper);color:var(--ink)}
 .recent button{background:none;border:0;color:var(--red);cursor:pointer;font:inherit;font-size:13px}
 .hosted .local-only{display:none!important}.hosted-only{display:none!important}.hosted .hosted-only{display:block!important}.hosted .f.hosted-only{display:grid!important}
-@media (max-width:640px){.sheet{padding:22px 18px 26px}.f,.target{grid-template-columns:minmax(0,1fr)}.f>.lab{padding-top:0}.hint{grid-column:1}.opts{grid-template-columns:minmax(0,1fr)}.counts b{font-size:22px}}
+@media (max-width:640px){.sheet{padding:22px 18px 26px}.f,.target{grid-template-columns:minmax(0,1fr)}.f>.lab{padding-top:0}.hint,.f>.opt.ai-all{grid-column:1}.opts{grid-template-columns:minmax(0,1fr)}.counts b{font-size:22px}}
 </style></head><body class="${HOSTED ? 'hosted' : ''}">
 <div class="top"><span class="mark"><i aria-hidden="true"></i>Checklist Runner</span><span class="tright"><span class="hosted-only">Online version</span><span class="local-only">On this PC</span><button type="button" class="theme" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></span></div>
 <form class="sheet" id="f" novalidate>
@@ -218,7 +219,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--red);background:var
 </div>
 <div class="f"><label class="lab" for="ai">AI review</label><select id="ai" name="ai"><option value="">Off</option>${Object.entries(PROVIDERS)
 	.map(([id, p]) => '<option value="' + id + '"' + (hasKey(id) && (!HOSTED || process.env.QA_PASSWORD) ? '>' + p.name : ' disabled>' + p.name + ' (not set up)') + '</option>')
-	.join('')}</select><span class="hint">Spelling, grammar and client brief conflicts, for the page above only unless you tick the box below. Sends page text and the client brief to the AI company: get approval first.</span><label class="opt"><input type="checkbox" name="aiAll"><b>AI review every page in this run</b><small>One paid AI request per page, up to ${AI_MAX_PAGES} pages. Needs “Full site” or “Every sitemap page”.</small></label></div>
+	.join('')}</select><span class="hint">Spelling, grammar and client brief conflicts, for the page above only unless you tick the box below. Sends page text and the client brief to the AI company: get approval first.</span><label class="opt ai-all"><input type="checkbox" name="aiAll"><b>AI review every page in this run</b><small>One paid AI request per page, up to ${AI_MAX_PAGES} pages. Needs “Full site” or “Every sitemap page”.</small></label></div>
 <div class="sub local-only" id="psopts">
 <div class="f local-only"><label class="lab" for="psEngine">Engine</label><select id="psEngine" name="psEngine"><option value="auto">Google API if a key is set, otherwise Lighthouse on this PC</option><option value="local">Lighthouse on this PC (no key, works for local links)</option><option value="psi">Google PageSpeed API only (needs a key)</option></select></div>
 <div class="f local-only"><label class="lab" for="psKey">API key</label><input type="password" id="psKey" name="psKey" autocomplete="off" placeholder="Optional"><span class="hint">Only for the Google API engine. Stays in this browser; never written to reports.</span></div>
