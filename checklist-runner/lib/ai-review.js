@@ -105,6 +105,9 @@ function safeError(e, apiKey) {
 	if (apiKey) msg = msg.split(apiKey).join('[key]');
 	for (const p of Object.values(PROVIDERS)) if (process.env[p.env]) msg = msg.split(process.env[p.env]).join('[key]');
 	if (e && (e.status === 401 || e.status === 403)) return 'The API key was refused. Check it and its billing.';
+	// Google answers a wrong Gemini key with a 400 whose body the SDK cannot read.
+	if (e && e.status === 400 && /"httpMeta"/.test(msg)) return 'Gemini refused the request. Most often the API key is wrong or not active: create a new one at aistudio.google.com/api-keys and check its billing.';
+	if (e && e.status === 404) return 'The AI model was not found. Check the model name (GEMINI_MODEL or CLAUDE_MODEL).';
 	if (e && e.status === 429) return 'Rate or spending limit reached. Try again later.';
 	return msg.split('\n')[0].slice(0, 200);
 }
@@ -157,7 +160,7 @@ async function askAI({ provider, system, prompt, images, apiKey, ask }) {
 async function aiReviewSite({ provider, urls, cobText, ask, max, log = () => {} }) {
 	if (!hasKey(provider)) throw new Error('No API key is set for this AI provider.');
 	const list = [...new Set(urls)];
-	const todo = list.slice(0, max);
+	const todo = list.slice(0, Number.isInteger(max) && max > 0 ? max : 100);
 	const found = new Map();
 	const notes = new Set();
 	const failed = [];
@@ -178,7 +181,7 @@ async function aiReviewSite({ provider, urls, cobText, ask, max, log = () => {} 
 				for (const n of r.notes) notes.add(n.startsWith('Long page') ? n + ' ' + url : n);
 				for (const f of r.findings) {
 					const key = JSON.stringify([f.type, f.quote, f.suggestion]);
-					if (!found.has(key)) found.set(key, Object.assign({ pages: [] }, f));
+					if (!found.has(key)) found.set(key, Object.assign({}, f, { pages: [] }));
 					const pages = found.get(key).pages;
 					if (!pages.includes(url)) pages.push(url);
 				}
@@ -187,7 +190,7 @@ async function aiReviewSite({ provider, urls, cobText, ask, max, log = () => {} 
 				failed.push({ url, error: e.message });
 				log('AI review failed on ' + url + ': ' + e.message);
 				// A refused key or a spent limit will fail every page, so stop asking.
-				if (/key was refused|limit reached/.test(e.message) || ++inARow === 3) stop = e.message;
+				if (/key was refused|limit reached|key is wrong/.test(e.message) || ++inARow === 3) stop = e.message;
 			}
 		}
 	};
@@ -198,7 +201,7 @@ async function aiReviewSite({ provider, urls, cobText, ask, max, log = () => {} 
 	if (failed.length) all.unshift(failed.length + ' page(s) could not be reviewed, for example ' + failed[0].url + ': ' + failed[0].error);
 	const left = todo.length - done - failed.length;
 	if (left) all.unshift('Stopped early: ' + left + ' page(s) were not reviewed.');
-	return { provider: PROVIDERS[provider].name, model: PROVIDERS[provider].model(), site: true, reviewed: done, total: list.length, findings: [...found.values()], dropped, notes: all, error: done ? undefined : stop || (failed[0] && failed[0].error) };
+	return { provider: PROVIDERS[provider].name, model: PROVIDERS[provider].model(), site: true, reviewed: done, total: list.length, findings: [...found.values()], dropped, notes: all, error: done ? undefined : stop || (failed[0] && failed[0].error) || 'There were no pages to review.' };
 }
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

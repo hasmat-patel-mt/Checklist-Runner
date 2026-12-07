@@ -312,7 +312,7 @@ fetch('/run',{method:'POST',headers:{'content-type':'application/json'},body:JSO
 }
 
 // Most pages one run may send to the AI. Online is low to stay inside the request time limit.
-const AI_MAX_PAGES = HOSTED ? 5 : parseInt(process.env.AI_MAX_PAGES || '100', 10);
+const AI_MAX_PAGES = HOSTED ? 5 : parseInt(process.env.AI_MAX_PAGES, 10) > 0 ? parseInt(process.env.AI_MAX_PAGES, 10) : 100;
 
 // The run steps, shared by the PC version (background job) and the hosted version (one request).
 function pipeline(input, log) {
